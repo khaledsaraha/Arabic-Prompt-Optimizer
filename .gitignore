@@ -1,0 +1,28 @@
+# ── Sensitive / local-only files ──
+*.enc
+*.key
+*.pem
+.env
+.env.*
+secrets/
+vault/
+*-vault.json
+prompt-optimizer.enc
+
+# ── Build output ──
+vscode-extension/*.vsix
+vscode-extension/node_modules/
+node_modules/
+dist/
+build/
+
+# ── OS / Editor ──
+.DS_Store
+Thumbs.db
+*.log
+.vscode/settings.json
+.idea/
+
+# ── Temp ──
+*.tmp
+*.bak

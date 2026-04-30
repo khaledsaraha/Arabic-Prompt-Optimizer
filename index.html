@@ -646,7 +646,15 @@
       <hr class="divider" />
       <p class="section-title">🔐 Encryption</p>
 
-      <div class="field">
+      <div class="field" style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+        <input type="checkbox" id="noPassToggle" style="width:auto;margin:0;" />
+        <label for="noPassToggle" style="margin:0;font-weight:500;cursor:pointer;">
+          حفظ بدون كلمة مرور / Save without passphrase
+          <span style="color:var(--text-muted);font-weight:400;font-size:12px;">(أسرع لكن أقل أماناً)</span>
+        </label>
+      </div>
+
+      <div class="field" id="passphraseField">
         <label for="passphrase">Passphrase <span style="color:var(--text-muted);font-weight:400;">(used to encrypt your settings)</span></label>
         <div class="password-wrap">
           <input type="password" id="passphrase" autocomplete="new-password" placeholder="Choose a strong passphrase" />
@@ -655,6 +663,10 @@
         <div class="help-text">
           Your settings are encrypted with AES-GCM 256 (PBKDF2-SHA256, 200k iterations) before being stored locally. The passphrase is never saved.
         </div>
+      </div>
+
+      <div class="info-banner" id="noPassWarning" style="display:none;font-size:12px;">
+        ⚠ بدون كلمة مرور: البيانات تبقى في localStorage فقط على هذا المتصفح، لكن بدون تشفير بكلمة سر إضافية. أمان في جهازك الشخصي، لكن لا تستخدمه على جهاز مشترك.
       </div>
 
       <button class="btn btn-primary" id="saveKeyBtn">Save &amp; Continue</button>
@@ -1273,6 +1285,10 @@
   function saveEncryptedVault(blob) {
     localStorage.setItem(LS_VAULT, JSON.stringify(blob));
   }
+  // Fixed key for "no passphrase" mode — not real security, just obfuscation
+  // so the key isn't lying around as plain text in DevTools.
+  const NO_PASS_KEY = 'apo-default-no-passphrase-mode-v1';
+  function isNoPassVault(blob) { return !!(blob && blob.noPass === true); }
 
   // ============================================================
   //  ELEMENTS
@@ -1383,11 +1399,38 @@
     refreshProviderUI();
     const blob = loadEncryptedVault();
     if (blob) {
-      showScreen('unlock');
-      setTimeout(() => unlockPass.focus(), 50);
+      // Auto-unlock vaults that were saved without a passphrase
+      if (isNoPassVault(blob)) {
+        decryptJSON(blob, NO_PASS_KEY).then(data => {
+          vault = data;
+          passphrase = NO_PASS_KEY;
+          enterMainScreen();
+        }).catch(() => {
+          showScreen('unlock');
+          setTimeout(() => unlockPass.focus(), 50);
+        });
+      } else {
+        showScreen('unlock');
+        setTimeout(() => unlockPass.focus(), 50);
+      }
     } else {
       showScreen('settings');
     }
+  }
+
+  // ============================================================
+  //  No-passphrase toggle
+  // ============================================================
+  const _noPassToggle = $('noPassToggle');
+  const _passField    = $('passphraseField');
+  const _noPassWarn   = $('noPassWarning');
+  if (_noPassToggle) {
+    _noPassToggle.addEventListener('change', () => {
+      const off = _noPassToggle.checked;
+      _passField.style.display  = off ? 'none' : '';
+      _noPassWarn.style.display = off ? 'block' : 'none';
+      if (off) passphraseInput.value = '';
+    });
   }
 
   // ============================================================
@@ -1428,15 +1471,16 @@
     const key = apiKeyInput.value.trim();
     const model = modelSelect.value;
     const custom = customModel.value.trim();
-    const pass = passphraseInput.value;
+    const noPassMode = $('noPassToggle').checked;
+    const pass = noPassMode ? NO_PASS_KEY : passphraseInput.value;
 
     if (!key) { showError(settingsError, 'Please enter your API key.'); return; }
     if (!key.startsWith(p.keyPrefix)) {
       showError(settingsError, 'Key for ' + p.label + ' should start with "' + p.keyPrefix + '".');
       return;
     }
-    if (!pass || pass.length < 4) {
-      showError(settingsError, 'Choose a passphrase of at least 4 characters.');
+    if (!noPassMode && (!pass || pass.length < 4)) {
+      showError(settingsError, 'Choose a passphrase of at least 4 characters — or check "Save without passphrase".');
       return;
     }
 
@@ -1445,6 +1489,7 @@
 
     try {
       const blob = await encryptJSON(vault, pass);
+      if (noPassMode) blob.noPass = true;
       saveEncryptedVault(blob);
       passphraseInput.value = '';
       enterMainScreen();
