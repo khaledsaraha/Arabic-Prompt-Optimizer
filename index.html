@@ -1,0 +1,2378 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>محسّن البرومبت — Arabic Prompt Optimizer</title>
+<style>
+  :root {
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --surface-2: #f4f4f5;
+    --border: #e4e4e7;
+    --text: #18181b;
+    --text-muted: #71717a;
+    --primary: #6366f1;
+    --primary-hover: #4f46e5;
+    --primary-fg: #ffffff;
+    --danger-bg: #fef2f2;
+    --danger-border: #fecaca;
+    --danger-text: #991b1b;
+    --success: #16a34a;
+    --warn-bg: #fffbeb;
+    --warn-border: #fde68a;
+    --warn-text: #92400e;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.06);
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09090b;
+      --surface: #18181b;
+      --surface-2: #27272a;
+      --border: #27272a;
+      --text: #fafafa;
+      --text-muted: #a1a1aa;
+      --primary: #818cf8;
+      --primary-hover: #a5b4fc;
+      --primary-fg: #1e1b4b;
+      --danger-bg: #450a0a;
+      --danger-border: #7f1d1d;
+      --danger-text: #fca5a5;
+      --warn-bg: #1c1408;
+      --warn-border: #78350f;
+      --warn-text: #fcd34d;
+      --code-bg: #000000;
+      --code-fg: #e2e8f0;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 15px; line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+  #screenUnlock, #screenSettings { max-width: 720px; margin: 0 auto; }
+
+  /* Sidebar layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static !important; }
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 18px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+
+  .sidebar-section + .sidebar-section {
+    margin-top: 22px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+  }
+  .sidebar-title {
+    font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--text-muted);
+    margin: 0 0 10px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .count-pill {
+    background: var(--primary); color: var(--primary-fg);
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px;
+    min-width: 18px; text-align: center;
+    text-transform: none; letter-spacing: 0;
+  }
+  .count-pill.zero { background: var(--surface-2); color: var(--text-muted); }
+
+  /* Checkbox rows */
+  .check-list { display: flex; flex-direction: column; gap: 4px; }
+  .check-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 8px; border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.12s;
+    user-select: none;
+  }
+  .check-item:hover { background: var(--surface-2); }
+  .check-item input[type="checkbox"] {
+    width: 15px; height: 15px;
+    accent-color: var(--primary);
+    cursor: pointer;
+    flex-shrink: 0;
+    margin: 0;
+  }
+  .check-item .label-text { flex: 1; line-height: 1.3; }
+  .check-item.is-checked { background: rgba(99,102,241,0.08); }
+  .check-item.is-custom .label-text::after {
+    content: '· custom';
+    color: var(--text-muted);
+    font-size: 10px;
+    margin-left: 4px;
+  }
+  .check-item.is-new {
+    animation: flash-new 1.4s ease;
+  }
+  @keyframes flash-new {
+    0%   { background: rgba(22,163,74,0.30); }
+    100% { background: transparent; }
+  }
+  .delete-x {
+    background: transparent; border: none;
+    color: var(--text-muted); cursor: pointer;
+    font-size: 14px; line-height: 1; padding: 2px 6px;
+    border-radius: 4px;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  .check-item:hover .delete-x { opacity: 1; }
+  .delete-x:hover { color: var(--danger-text); background: var(--danger-bg); }
+
+  /* Add-new form */
+  .add-form {
+    display: flex; gap: 6px; margin-top: 10px;
+  }
+  .add-form input {
+    flex: 1;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .add-form button {
+    padding: 6px 12px;
+    font-size: 12px;
+    background: var(--primary);
+    color: var(--primary-fg);
+    border: none; border-radius: 8px;
+    font-weight: 600; cursor: pointer;
+  }
+  .add-form button:hover { background: var(--primary-hover); }
+  .field-error {
+    font-size: 11px; color: var(--danger-text);
+    margin-top: 6px; min-height: 14px;
+  }
+
+  /* Selection summary in main area */
+  .selection-summary {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  }
+  .summary-chip {
+    background: var(--primary);
+    color: var(--primary-fg);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .summary-chip.task { background: #0ea5e9; color: #fff; }
+
+  .app-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .app-title { font-size: 22px; font-weight: 700; margin: 0; direction: rtl; }
+
+  .icon-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-muted); width: 38px; height: 38px;
+    border-radius: var(--radius); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.15s, color 0.15s;
+  }
+  .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 16px; }
+
+  h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+  .card-subtitle { color: var(--text-muted); margin: 0 0 20px; font-size: 14px; }
+
+  label {
+    display: block; font-size: 13px; font-weight: 500;
+    margin-bottom: 6px; color: var(--text);
+  }
+
+  input[type="text"], input[type="password"], select, textarea {
+    width: 100%; padding: 10px 12px;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    font-family: inherit; font-size: 14px; outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+  }
+  textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+
+  .field { margin-bottom: 16px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 540px) { .field-row { grid-template-columns: 1fr; } }
+
+  .password-wrap { position: relative; }
+  .password-wrap input { padding-right: 70px; }
+  .toggle-visibility {
+    position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+    background: transparent; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 12px; font-weight: 500;
+    padding: 6px 10px; border-radius: 6px;
+  }
+  .toggle-visibility:hover { background: var(--surface-2); color: var(--text); }
+
+  .help-text { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  .help-text a { color: var(--primary); text-decoration: none; }
+  .help-text a:hover { text-decoration: underline; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 18px; border: none; border-radius: 8px;
+    font-family: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s, transform 0.05s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .btn-primary { background: var(--primary); color: var(--primary-fg); width: 100%; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+  .btn-secondary {
+    background: var(--surface-2); color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover:not(:disabled) { background: var(--border); }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-row .btn { flex: 1; min-width: 120px; width: auto; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; direction: rtl; }
+  .chip {
+    padding: 6px 14px; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 999px;
+    font-size: 13px; cursor: pointer; color: var(--text);
+    transition: all 0.15s; font-family: inherit;
+  }
+  .chip:hover { border-color: var(--primary); }
+  .chip.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+  .rtl { direction: rtl; text-align: right; }
+
+  #resultSection { margin-top: 16px; display: none; }
+  .result-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; flex-wrap: wrap; gap: 8px;
+  }
+  .result-actions { display: flex; gap: 8px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 999px;
+    font-size: 11px; font-weight: 500; color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  pre.result-code {
+    background: var(--code-bg); color: var(--code-fg);
+    padding: 16px; border-radius: 8px; overflow-x: auto;
+    font-family: var(--font-mono); font-size: 13px; line-height: 1.6;
+    white-space: pre-wrap; word-wrap: break-word;
+    margin: 0; direction: ltr; text-align: left;
+  }
+
+  .error-banner {
+    background: var(--danger-bg); border: 1px solid var(--danger-border);
+    color: var(--danger-text); padding: 12px 14px; border-radius: 8px;
+    margin-top: 12px; font-size: 13px; display: none;
+  }
+  .info-banner {
+    background: var(--warn-bg); border: 1px solid var(--warn-border);
+    color: var(--warn-text); padding: 10px 12px; border-radius: 8px;
+    margin-top: 12px; font-size: 12px; line-height: 1.5;
+  }
+  .info-banner code {
+    background: rgba(0,0,0,0.08); padding: 1px 5px; border-radius: 4px;
+    font-family: var(--font-mono); font-size: 11px;
+  }
+
+  .dots { display: inline-flex; gap: 3px; }
+  .dots span {
+    width: 5px; height: 5px; background: currentColor;
+    border-radius: 50%;
+    animation: dot-bounce 1.4s infinite ease-in-out both;
+  }
+  .dots span:nth-child(1) { animation-delay: -0.32s; }
+  .dots span:nth-child(2) { animation-delay: -0.16s; }
+  @keyframes dot-bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  .hidden { display: none !important; }
+
+  .copied-flash {
+    background: var(--success) !important;
+    color: white !important;
+    border-color: var(--success) !important;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 18px 0; border: none; }
+  .section-title {
+    font-size: 12px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--text-muted); margin: 0 0 10px;
+  }
+
+  /* ===== Collapsible sidebar sections ===== */
+  .sidebar-title.collapsible {
+    cursor: pointer;
+    user-select: none;
+  }
+  .sidebar-title.collapsible:hover { color: var(--text); }
+  .collapse-arrow {
+    font-style: normal; font-size: 10px;
+    transition: transform 0.2s ease;
+    display: inline-block; margin-left: 2px;
+  }
+  .sidebar-section.collapsed .collapse-arrow { transform: rotate(-90deg); }
+  .collapsible-body {
+    overflow: hidden;
+    transition: max-height 0.25s ease, opacity 0.2s ease;
+    max-height: 600px;
+    opacity: 1;
+  }
+  .sidebar-section.collapsed .collapsible-body {
+    max-height: 0;
+    opacity: 0;
+  }
+
+  /* ===== Bilingual sidebar enhancements ===== */
+  .sidebar-en {
+    display: block; font-weight: 400; font-size: 10px;
+    color: var(--text-muted); letter-spacing: 0;
+    text-transform: none; margin-top: 1px; line-height: 1.2;
+  }
+  .sidebar-sub { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+
+  .sidebar-select, .sidebar-input {
+    width: 100%; padding: 7px 10px;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px;
+    font-family: inherit; font-size: 13px; outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .sidebar-select:focus, .sidebar-input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+  }
+  textarea.sidebar-input { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+  .sidebar-field { margin-bottom: 10px; }
+  .sidebar-field:last-child { margin-bottom: 0; }
+  .sidebar-label {
+    display: block; font-size: 11px; font-weight: 600;
+    color: var(--text-muted); margin-bottom: 4px; cursor: default;
+  }
+  .sidebar-hint {
+    font-size: 11px; color: var(--primary);
+    margin-top: 6px; line-height: 1.4; min-height: 0;
+  }
+  .sidebar-vscode-btn {
+    width: 100%; justify-content: flex-start;
+    font-size: 12px; padding: 8px 10px; margin-bottom: 10px;
+  }
+  .sidebar-check-label {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; cursor: pointer; padding: 6px 0;
+    user-select: none;
+  }
+  .sidebar-check-label input { margin: 0; width: auto; }
+
+  /* ===== Center input area ===== */
+  .input-label {
+    display: flex; align-items: baseline;
+    justify-content: space-between; margin-bottom: 8px;
+    font-size: 15px; font-weight: 600;
+  }
+  .label-en { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+  #arabicInput { min-height: 170px; font-size: 15px; line-height: 1.7; }
+
+  .status-row {
+    display: flex; justify-content: space-between; flex-wrap: wrap;
+    gap: 4px; margin-top: 8px;
+    font-size: 11px; color: var(--text-muted);
+  }  /* ===== File picker modal ===== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.hidden { display: none !important; }
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    width: 100%; max-width: 560px;
+    max-height: 80vh;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .modal-header strong { font-size: 15px; }
+  .modal-close {
+    background: transparent; border: none;
+    font-size: 20px; color: var(--text-muted);
+    cursor: pointer; line-height: 1; padding: 0 4px;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-search {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .modal-search input {
+    width: 100%; padding: 7px 10px;
+    font-size: 13px;
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    font-family: inherit; outline: none;
+  }
+  .modal-search input:focus { border-color: var(--primary); }
+  .modal-file-list {
+    flex: 1; overflow-y: auto;
+    padding: 8px 0;
+  }
+  .file-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 16px; cursor: pointer;
+    font-size: 12px; font-family: var(--font-mono);
+    user-select: none;
+    transition: background 0.1s;
+  }
+  .file-row:hover { background: var(--surface-2); }
+  .file-row.selected { background: rgba(99,102,241,0.12); }
+  .file-row input[type="checkbox"] {
+    width: 14px; height: 14px;
+    accent-color: var(--primary); flex-shrink: 0; margin: 0;
+  }
+  .file-lang {
+    font-size: 10px; color: var(--text-muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 1px 5px;
+    flex-shrink: 0;
+  }
+  .file-path { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .modal-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-shrink: 0;
+  }
+  .modal-sel-count { font-size: 12px; color: var(--text-muted); }
+  .modal-footer-btns { display: flex; gap: 8px; }
+
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ============ Screen 0: Unlock ============ -->
+  <section id="screenUnlock" class="screen hidden">
+    <div class="card">
+      <h2>🔒 فتح القفل / Unlock</h2>
+      <p class="card-subtitle">Enter your passphrase to decrypt your saved API settings.</p>
+      <div class="field">
+        <label for="unlockPass">Passphrase</label>
+        <div class="password-wrap">
+          <input type="password" id="unlockPass" autocomplete="current-password" />
+          <button type="button" class="toggle-visibility" data-target="unlockPass">Show</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="unlockBtn">Unlock</button>
+      <div class="error-banner" id="unlockError"></div>
+      <hr class="divider" />
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="importBtnUnlock">Import .enc file</button>
+        <button class="btn btn-secondary" id="resetVaultBtn">Reset vault</button>
+      </div>
+      <input type="file" id="importFileUnlock" accept=".enc,application/json" class="hidden" />
+    </div>
+  </section>
+
+  <!-- ============ Screen 1: Settings ============ -->
+  <section id="screenSettings" class="screen hidden">
+    <div class="card">
+      <h2>الإعدادات / Settings</h2>
+      <p class="card-subtitle">Configure your AI provider and API key.</p>
+
+      <div class="field">
+        <label for="providerSelect">Provider</label>
+        <select id="providerSelect">
+          <option value="anthropic">Anthropic (Claude direct)</option>
+          <option value="openrouter">OpenRouter (multi-model)</option>
+          <option value="openai">OpenAI (GPT)</option>
+        </select>
+        <div class="help-text" id="providerHelp"></div>
+      </div>
+
+      <div class="field">
+        <label for="apiKey">API Key</label>
+        <div class="password-wrap">
+          <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" spellcheck="false" />
+          <button type="button" class="toggle-visibility" data-target="apiKey">Show</button>
+        </div>
+        <div class="help-text" id="keyHint"></div>
+      </div>
+
+      <div class="field">
+        <label for="modelSelect">Model</label>
+        <select id="modelSelect"></select>
+      </div>
+
+      <div class="field">
+        <label for="customModel">Custom model ID <span style="color:var(--text-muted);font-weight:400;">(optional, overrides above)</span></label>
+        <input type="text" id="customModel" placeholder="e.g. anthropic/claude-opus-4" />
+      </div>
+
+      <hr class="divider" />
+      <p class="section-title">🔐 Encryption</p>
+
+      <div class="field">
+        <label for="passphrase">Passphrase <span style="color:var(--text-muted);font-weight:400;">(used to encrypt your settings)</span></label>
+        <div class="password-wrap">
+          <input type="password" id="passphrase" autocomplete="new-password" placeholder="Choose a strong passphrase" />
+          <button type="button" class="toggle-visibility" data-target="passphrase">Show</button>
+        </div>
+        <div class="help-text">
+          Your settings are encrypted with AES-GCM 256 (PBKDF2-SHA256, 200k iterations) before being stored locally. The passphrase is never saved.
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="saveKeyBtn">Save &amp; Continue</button>
+      <div class="error-banner" id="settingsError"></div>
+
+      <hr class="divider" />
+      <p class="section-title">📁 Backup file</p>
+      <div class="btn-row">
+        <button class="btn btn-secondary" id="exportBtn">Export .enc</button>
+        <button class="btn btn-secondary" id="importBtnSettings">Import .enc</button>
+      </div>
+      <div class="info-banner">
+        Browsers can't auto-create files next to <code>index.html</code>. Click <strong>Export</strong>
+        to download <code>prompt-optimizer.enc</code> and place it beside this page; use
+        <strong>Import</strong> to load it back.
+      </div>
+      <input type="file" id="importFileSettings" accept=".enc,application/json" class="hidden" />
+    </div>
+  </section>
+
+  <!-- ============ Screen 2: Main Optimizer ============ -->
+  <section id="screenMain" class="screen hidden">
+    <div class="app-header">
+      <h1 class="app-title">محسّن البرومبت</h1>
+      <div style="display:flex;gap:8px;">
+        <button class="icon-btn" id="lockBtn" title="Lock" aria-label="Lock">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="settingsBtn" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="layout">
+
+      <!-- Sidebar: filters + all options -->
+      <aside class="sidebar" id="filterSidebar">
+
+        <!-- نوع المشروع / Project Type -->
+        <div class="sidebar-section collapsed" id="secProject">
+          <h3 class="sidebar-title collapsible" id="hdrProject" title="انقر للطي / Click to collapse">
+            <span>🏗️ نوع المشروع<span class="sidebar-en">Project Type</span></span>
+            <span style="display:flex;align-items:center;gap:6px;">
+              <span class="count-pill zero" id="projCount">0</span>
+              <i class="collapse-arrow">▾</i>
+            </span>
+          </h3>
+          <div class="collapsible-body" id="bodyProject">
+            <div class="check-list" id="projectList"></div>
+            <form class="add-form" id="addProjectForm" autocomplete="off">
+              <input type="text" id="newProjectInput" placeholder="إضافة / Add…" maxlength="50" />
+              <button type="submit" title="إضافة / Add">+</button>
+            </form>
+            <div class="field-error" id="projectError"></div>
+          </div>
+        </div>
+
+        <!-- نوع المهمة / Task Type -->
+        <div class="sidebar-section collapsed" id="secTask">
+          <h3 class="sidebar-title collapsible" id="hdrTask" title="انقر للطي / Click to collapse">
+            <span>📋 نوع المهمة<span class="sidebar-en">Task Type</span></span>
+            <span style="display:flex;align-items:center;gap:6px;">
+              <span class="count-pill zero" id="taskCount">0</span>
+              <i class="collapse-arrow">▾</i>
+            </span>
+          </h3>
+          <div class="collapsible-body" id="bodyTask">
+            <div class="check-list" id="taskList"></div>
+            <form class="add-form" id="addTaskForm" autocomplete="off">
+              <input type="text" id="newTaskInput" placeholder="إضافة / Add…" maxlength="50" />
+              <button type="submit" title="إضافة / Add">+</button>
+            </form>
+            <div class="field-error" id="taskError"></div>
+          </div>
+        </div>
+
+        <!-- القالب / Template -->
+        <div class="sidebar-section">
+          <h3 class="sidebar-title" title="يحدد هيكل البرومبت المولّد / Shapes the generated prompt structure">
+            📐 القالب<span class="sidebar-en">Template — prompt structure</span>
+          </h3>
+          <select id="templateSelect" class="sidebar-select">
+            <option value="">— بلا قالب / Free-form —</option>
+            <option value="bugfix">🐛 إصلاح بق / Bug fix</option>
+            <option value="feature">✨ إضافة ميزة / Feature</option>
+            <option value="api-crud">🔌 API CRUD</option>
+            <option value="component">🧩 مكوّن / UI Component</option>
+            <option value="refactor">♻️ ريفاكتور / Refactor</option>
+            <option value="test">🧪 اختبارات / Tests</option>
+            <option value="migration">🗄️ مايجريشن / DB Migration</option>
+            <option value="review">👀 مراجعة كود / Code Review</option>
+          </select>
+          <div class="sidebar-hint" id="templateHint"></div>
+        </div>
+
+        <!-- السياق / Tech Context -->
+        <div class="sidebar-section">
+          <h3 class="sidebar-title">⚙️ السياق<span class="sidebar-en">Tech Context</span></h3>
+          <div class="sidebar-field">
+            <label class="sidebar-label" title="التقنيات المستخدمة / Technologies being used">Tech Stack</label>
+            <input type="text" id="techStack" class="sidebar-input" placeholder="React, Node.js, PostgreSQL…" />
+          </div>
+          <div class="sidebar-field">
+            <label class="sidebar-label" title="وصف مختصر للمشروع / Short project description">مشروعك / Project</label>
+            <input type="text" id="projectCtx" class="sidebar-input" placeholder="E-commerce SaaS, monorepo…" />
+          </div>
+        </div>
+
+        <!-- الإخراج / Output Options -->
+        <div class="sidebar-section">
+          <h3 class="sidebar-title">🎛️ الإخراج<span class="sidebar-en">Output Options</span></h3>
+          <div class="sidebar-field">
+            <label class="sidebar-label" title="حجم الرد المطلوب / Desired response size">الطول / Length</label>
+            <select id="verbosity" class="sidebar-select">
+              <option value="concise">مختصر / Concise (~250)</option>
+              <option value="standard" selected>معتدل / Standard (~600)</option>
+              <option value="detailed">مفصّل / Detailed (~1200)</option>
+            </select>
+          </div>
+          <div class="sidebar-field">
+            <label class="sidebar-label" title="الأداة التي ستستخدم البرومبت / The AI tool using the prompt">الأداة / Tool</label>
+            <select id="targetTool" class="sidebar-select">
+              <option value="copilot" selected>GitHub Copilot</option>
+              <option value="cursor">Cursor</option>
+              <option value="claude-code">Claude Code</option>
+              <option value="generic">Generic</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- VS Code -->
+        <div class="sidebar-section">
+          <h3 class="sidebar-title">🖥️ VS Code</h3>
+
+          <!-- Instance picker — always visible -->
+          <div class="sidebar-field">
+            <label class="sidebar-label">النافذة / Window</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <select id="vscodeTarget" class="sidebar-select" style="flex:1;">
+                <option value="">↻ جاري الكشف…</option>
+              </select>
+              <button type="button" id="refreshInstancesBtn" class="btn btn-secondary"
+                style="padding:5px 10px;font-size:14px;line-height:1;"
+                title="تحديث القائمة / Refresh instances">↻</button>
+            </div>
+            <div id="vscodeStatus" style="font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.4;"></div>
+          </div>
+
+          <!-- Browse workspace files -->\n          <button type="button" class="btn btn-secondary sidebar-vscode-btn" id="autoCtxBtn"\n            title="إضافة مراجع ملفات كـ #hashtag في خانة الطلب / Add file references as #hashtags to the request">\n            📂 أضف ملفات / Add Files\n          </button>
+
+          <label class="sidebar-check-label" title="طلب تعديلات على كود موجود / Request edits to existing code">
+            <input type="checkbox" id="diffMode" />
+            <span>Diff mode <span class="sidebar-sub">— توفير توكنز / saves tokens</span></span>
+          </label>
+          <div class="sidebar-field hidden" id="existingCodeField" style="margin-top:8px;">
+            <label class="sidebar-label">الكود المحدد / Selected Code</label>
+            <textarea id="existingCode" class="sidebar-input" placeholder="سيظهر هنا محتوى الملفات المختارة / Selected files content will appear here" style="min-height:90px;font-family:var(--font-mono);font-size:11px;"></textarea>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- Main content: input + output only -->
+      <div class="main-area">
+
+        <div class="selection-summary" id="selectionSummary">
+          <span>لم يتم اختيار أي فلتر بعد.</span>
+        </div>
+
+        <div class="card">
+          <label class="input-label" for="arabicInput">
+            <span>✏️ اكتب طلبك بالعربية</span>
+            <span class="label-en">Write your request in Arabic</span>
+          </label>
+          <textarea id="arabicInput" class="rtl" placeholder="مثال: أضف خاصية تسجيل الدخول باستخدام Google عبر OAuth2 مع حفظ الجلسة..."></textarea>
+          <button class="btn btn-primary" id="optimizeBtn" style="margin-top:14px;">
+            <span id="btnLabel">✨ تحسين وترجمة / Optimize</span>
+            <span id="btnLoading" class="dots hidden"><span></span><span></span><span></span></span>
+          </button>
+          <div class="error-banner" id="mainError"></div>
+          <div class="status-row">
+            <span id="providerStatus"></span>
+            <span id="inputEstimate"></span>
+          </div>
+        </div>
+
+        <div id="resultSection" class="card">
+          <div class="result-header">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:14px;">🎯 البرومبت المحسّن / Optimized Prompt</strong>
+              <span class="badge" id="tokenBadge">~0 tokens</span>
+              <span class="badge" id="costBadge" style="display:none;"></span>
+            </div>
+            <div class="result-actions">
+              <button class="btn btn-secondary" id="sendVscodeBtn" title="إرسال للنافذة المحددة بالسايدبار / Send to window selected in sidebar">↗ Send</button>
+              <button class="btn btn-secondary" id="sendVscodeNewBtn" title="فتح محادثة جديدة / Open new chat">+ New Chat</button>
+              <button class="btn btn-secondary" id="reoptimizeBtn" title="تحسين بملاحظات / Refine with notes">♻ Re-opt</button>
+              <button class="btn btn-secondary" id="copyBtn">📋 Copy</button>
+              <button class="btn btn-secondary" id="resetBtn">🔄 Reset</button>
+            </div>
+          </div>
+          <pre class="result-code" id="resultText"></pre>
+        </div>
+
+        <!-- السجل / History panel -->
+        <div class="card" id="historyCard" style="margin-top:16px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:14px;">📜 السجل / Prompt History</strong>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="badge" id="costTotalBadge">0 tokens today</span>
+              <button class="btn btn-secondary" id="exportHistoryBtn" title="تصدير السجل / Export history">⬇ Export</button>
+              <button class="btn btn-secondary" id="importHistoryBtn" title="استيراد السجل / Import history">⬆ Import</button>
+              <input type="file" id="importHistoryFile" accept="application/json" style="display:none;" />
+              <button class="btn btn-secondary" id="exportPresetBtn" title="تصدير الإعدادات / Export preset">📦 Preset</button>
+              <button class="btn btn-secondary" id="importPresetBtn" title="استيراد الإعدادات / Import preset">📥 Preset</button>
+              <input type="file" id="importPresetFile" accept="application/json" style="display:none;" />
+              <button class="btn btn-secondary" id="clearHistoryBtn" title="مسح السجل / Clear history">🗑</button>
+            </div>
+          </div>
+          <div id="historyList" style="margin-top:10px;max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+
+      </div> <!-- /.main-area -->
+    </div> <!-- /.layout -->
+  </section>
+
+  <!-- ============ File picker modal ============ -->
+  <div class="modal-overlay hidden" id="filePickerOverlay">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong>📂 <span id="filePickerTitle">اختر الملفات / Select Files</span></strong>
+        <button class="modal-close" id="filePickerClose" title="إغلاق / Close">×</button>
+      </div>
+      <div class="modal-search">
+        <input type="text" id="filePickerSearch" placeholder="بحث / Filter files…" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="modal-file-list" id="filePickerList">
+        <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px;" id="filePickerMsg">جاري التحميل… / Loading…</div>
+      </div>
+      <div class="modal-footer">
+        <span class="modal-sel-count" id="filePickerCount">0 ملفات محددة / 0 selected</span>
+        <div class="modal-footer-btns">
+          <button class="btn btn-secondary" id="filePickerSelectAll">تحديد الكل / All</button>
+          <button class="btn btn-secondary" id="filePickerClearSel">مسح / Clear</button>
+          <button class="btn btn-primary" id="filePickerConfirm" style="width:auto;">
+            # أضف مراجع / Add References
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ============================================================
+  //  PROVIDERS — adapters for different API shapes
+  // ============================================================
+  const PROVIDERS = {
+    anthropic: {
+      label: 'Anthropic',
+      endpoint: 'https://api.anthropic.com/v1/messages',
+      keyPrefix: 'sk-ant-',
+      keyHint: 'Format: sk-ant-...',
+      keyUrl: 'https://console.anthropic.com/settings/keys',
+      models: [
+        { id: 'claude-sonnet-4-20250514',  name: 'Claude Sonnet 4 (default)' },
+        { id: 'claude-haiku-4-5-20251001', name: 'Claude Haiku 4.5' }
+      ],
+      buildRequest: ({ apiKey, model, system, user, maxTokens }) => ({
+        url: 'https://api.anthropic.com/v1/messages',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: {
+          model: model,
+          max_tokens: maxTokens || 600,
+          system: system,
+          messages: [{ role: 'user', content: user }]
+        }
+      }),
+      parseResponse: (data) => {
+        let text = '';
+        if (Array.isArray(data.content)) {
+          text = data.content
+            .filter(b => b && b.type === 'text' && typeof b.text === 'string')
+            .map(b => b.text).join('\n').trim();
+        }
+        const tokens = data.usage && typeof data.usage.output_tokens === 'number'
+          ? data.usage.output_tokens : null;
+        return { text, tokens };
+      },
+      parseError: (data, status) => {
+        if (data && data.error && data.error.message) return data.error.message;
+        return 'Request failed (HTTP ' + status + ').';
+      }
+    },
+
+    openrouter: {
+      label: 'OpenRouter',
+      endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+      keyPrefix: 'sk-or-',
+      keyHint: 'Format: sk-or-... (one key, many models)',
+      keyUrl: 'https://openrouter.ai/keys',
+      models: [
+        { id: 'anthropic/claude-sonnet-4',           name: 'Claude Sonnet 4' },
+        { id: 'anthropic/claude-haiku-4.5',          name: 'Claude Haiku 4.5' },
+        { id: 'openai/gpt-4o',                       name: 'GPT-4o' },
+        { id: 'openai/gpt-4o-mini',                  name: 'GPT-4o mini' },
+        { id: 'google/gemini-2.5-pro',               name: 'Gemini 2.5 Pro' },
+        { id: 'google/gemini-2.5-flash',             name: 'Gemini 2.5 Flash' },
+        { id: 'meta-llama/llama-3.3-70b-instruct',   name: 'Llama 3.3 70B' },
+        { id: 'deepseek/deepseek-chat',              name: 'DeepSeek Chat' },
+        { id: 'qwen/qwen-2.5-coder-32b-instruct',    name: 'Qwen 2.5 Coder 32B' }
+      ],
+      buildRequest: ({ apiKey, model, system, user, maxTokens }) => ({
+        url: 'https://openrouter.ai/api/v1/chat/completions',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + apiKey,
+          'HTTP-Referer': location.origin || 'https://localhost',
+          'X-Title': 'Arabic Prompt Optimizer'
+        },
+        body: {
+          model: model,
+          max_tokens: maxTokens || 600,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user',   content: user }
+          ]
+        }
+      }),
+      parseResponse: (data) => {
+        const choice = data.choices && data.choices[0];
+        const text = (choice && choice.message && choice.message.content || '').trim();
+        const tokens = data.usage && typeof data.usage.completion_tokens === 'number'
+          ? data.usage.completion_tokens : null;
+        return { text, tokens };
+      },
+      parseError: (data, status) => {
+        if (data && data.error) {
+          if (typeof data.error === 'string') return data.error;
+          if (data.error.message) return data.error.message;
+        }
+        return 'Request failed (HTTP ' + status + ').';
+      }
+    },
+
+    openai: {
+      label: 'OpenAI',
+      endpoint: 'https://api.openai.com/v1/chat/completions',
+      keyPrefix: 'sk-',
+      keyHint: 'Format: sk-...',
+      keyUrl: 'https://platform.openai.com/api-keys',
+      models: [
+        { id: 'gpt-4o',       name: 'GPT-4o' },
+        { id: 'gpt-4o-mini',  name: 'GPT-4o mini' },
+        { id: 'gpt-4.1',      name: 'GPT-4.1' },
+        { id: 'gpt-4.1-mini', name: 'GPT-4.1 mini' },
+        { id: 'o4-mini',      name: 'o4-mini (reasoning)' }
+      ],
+      buildRequest: ({ apiKey, model, system, user, maxTokens }) => ({
+        url: 'https://api.openai.com/v1/chat/completions',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + apiKey
+        },
+        body: {
+          model: model,
+          max_tokens: maxTokens || 600,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user',   content: user }
+          ]
+        }
+      }),
+      parseResponse: (data) => {
+        const choice = data.choices && data.choices[0];
+        const text = (choice && choice.message && choice.message.content || '').trim();
+        const tokens = data.usage && typeof data.usage.completion_tokens === 'number'
+          ? data.usage.completion_tokens : null;
+        return { text, tokens };
+      },
+      parseError: (data, status) => {
+        if (data && data.error && data.error.message) return data.error.message;
+        return 'Request failed (HTTP ' + status + ').';
+      }
+    }
+  };
+
+  // ============================================================
+  //  ENCRYPTION (AES-GCM 256, PBKDF2-SHA256 200k)
+  // ============================================================
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+  const PBKDF2_ITER = 200000;
+
+  function b64encode(bytes) {
+    let bin = '';
+    const arr = new Uint8Array(bytes);
+    for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+    return btoa(bin);
+  }
+  function b64decode(str) {
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function deriveKey(passphrase, salt) {
+    const baseKey = await crypto.subtle.importKey(
+      'raw', enc.encode(passphrase), { name: 'PBKDF2' }, false, ['deriveKey']
+    );
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: salt, iterations: PBKDF2_ITER, hash: 'SHA-256' },
+      baseKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  }
+
+  async function encryptJSON(obj, passphrase) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv   = crypto.getRandomValues(new Uint8Array(12));
+    const key  = await deriveKey(passphrase, salt);
+    const ct   = await crypto.subtle.encrypt(
+      { name: 'AES-GCM', iv: iv },
+      key,
+      enc.encode(JSON.stringify(obj))
+    );
+    return {
+      v: 1, alg: 'AES-GCM-256', kdf: 'PBKDF2-SHA256', iter: PBKDF2_ITER,
+      salt: b64encode(salt), iv: b64encode(iv), ct: b64encode(ct)
+    };
+  }
+
+  async function decryptJSON(blob, passphrase) {
+    const salt = b64decode(blob.salt);
+    const iv   = b64decode(blob.iv);
+    const ct   = b64decode(blob.ct);
+    const key  = await deriveKey(passphrase, salt);
+    const pt   = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, ct);
+    return JSON.parse(dec.decode(pt));
+  }
+
+  // ============================================================
+  //  STATE / STORAGE
+  // ============================================================
+  const LS_VAULT = 'apo_vault_v1';
+  const LS_PROJECT_LEGACY = 'apo_project_type'; // legacy single-select key (migration)
+  const LS_PROJECTS_SELECTED = 'apo_projects_selected';
+  const LS_PROJECTS_CUSTOM   = 'apo_projects_custom';
+  const LS_TASKS_SELECTED    = 'apo_tasks_selected';
+  const LS_TASKS_CUSTOM      = 'apo_tasks_custom';
+
+  // Built-in project profiles — each one targets the optimized prompt to a specific stack
+  const PROJECT_PROFILES = {
+    'razor': {
+      label: 'Razor Pages (ASP.NET Core 8)',
+      defaultStack: 'ASP.NET Core 8, Razor Pages, EF Core, C# 12, Bootstrap 5',
+      hint: 'مشروع Razor Pages: الباك والفرونت معاً (cshtml + PageModel + EF Core).',
+      guidance:
+        'TARGET STACK: ASP.NET Core 8 Razor Pages monolith. ' +
+        'Backend and frontend live together (.cshtml view + .cshtml.cs PageModel). ' +
+        'Use EF Core for data access, dependency injection, async/await, and nullable reference types. ' +
+        'Prefer Razor Pages handlers (OnGet/OnPost), TempData, anti-forgery tokens, and partial views. ' +
+        'For UI use Bootstrap 5 + minimal vanilla JS (no SPA framework). ' +
+        'Mention exact file paths like Pages/Feature/Index.cshtml(.cs) and follow ASP.NET Core conventions.'
+    },
+    'aspnet-api': {
+      label: 'ASP.NET Core 8 Web API',
+      defaultStack: 'ASP.NET Core 8 Web API, EF Core, C# 12, JWT auth, Swagger',
+      hint: 'مشروع باك-إند منفصل: Web API بـ ASP.NET Core 8 يخدم فرونت آخر.',
+      guidance:
+        'TARGET STACK: ASP.NET Core 8 Web API (backend only, separate frontend consumer). ' +
+        'Use Minimal APIs OR Controller-based endpoints (state which fits). ' +
+        'Apply Clean Architecture layering when relevant (Domain / Application / Infrastructure / API). ' +
+        'Use EF Core, DTOs + AutoMapper or manual mapping, FluentValidation, MediatR if CQRS. ' +
+        'Return ProblemDetails for errors, use JWT bearer auth, document with Swagger/OpenAPI. ' +
+        'Always specify route, HTTP verb, request/response DTO shapes, status codes, and validation rules.'
+    },
+    'angular': {
+      label: 'Angular',
+      defaultStack: 'Angular (latest), TypeScript, RxJS, Angular Material, standalone components',
+      hint: 'مشروع فرونت Angular يستهلك Web API منفصل.',
+      guidance:
+        'TARGET STACK: Angular (latest stable, standalone components, signals where suitable). ' +
+        'Use TypeScript strict mode, RxJS for async streams, HttpClient for API calls, ' +
+        'Reactive Forms for inputs, Angular Router with lazy-loaded feature modules/routes, ' +
+        'and Angular Material or the project\'s existing UI library. ' +
+        'Follow Angular style guide: feature folders, smart vs presentational components, ' +
+        'services with providedIn: \'root\', interceptors for auth/errors. ' +
+        'Always specify component/service file names, selectors, and the API contract being consumed.'
+    },
+    'flutter': {
+      label: 'Flutter',
+      defaultStack: 'Flutter (latest stable), Dart 3, Material 3, Riverpod or Bloc, Dio',
+      hint: 'تطبيق Flutter للموبايل / متعدد المنصات.',
+      guidance:
+        'TARGET STACK: Flutter (latest stable) with Dart 3, null-safety, Material 3. ' +
+        'Use a clear state management approach (Riverpod or Bloc — pick one and stick to it). ' +
+        'Use Dio or http for API calls, freezed + json_serializable for models, ' +
+        'go_router for navigation, and feature-first folder structure (lib/features/<feature>/...). ' +
+        'Mention widget tree structure, async handling (FutureBuilder/StreamBuilder or notifier providers), ' +
+        'and platform considerations (iOS/Android) when relevant.'
+    },
+    'generic': {
+      label: 'Generic',
+      defaultStack: '',
+      hint: 'بدون توجيه لتقنية محددة — اعتمد على حقل Tech Stack أدناه.',
+      guidance: 'No specific target stack. Infer from the user-provided Tech Stack and Project Context fields.'
+    }
+  };
+
+  let vault = null;       // decrypted: { provider, apiKey, model, customModel }
+  let passphrase = null;  // memory only
+
+  // Built-in task types
+  const BUILTIN_TASKS = [
+    'إضافة ميزة', 'ريفاكتور', 'إصلاح بق',
+    'تصميم API', 'كتابة تيستات', 'مراجعة كود'
+  ];
+  const BUILTIN_PROJECTS = Object.keys(PROJECT_PROFILES).map(k => ({
+    id: k, label: PROJECT_PROFILES[k].label
+  }));
+
+  // Multi-select state
+  let customProjects = loadList(LS_PROJECTS_CUSTOM);   // [{ id, label }]
+  let customTasks    = loadList(LS_TASKS_CUSTOM);      // [string]
+  let selectedProjects = new Set(loadList(LS_PROJECTS_SELECTED));
+  let selectedTasks    = new Set(loadList(LS_TASKS_SELECTED));
+
+  // Migrate legacy single-select project type → multi-select set (one-time)
+  (function migrateLegacy() {
+    if (selectedProjects.size === 0) {
+      const legacy = localStorage.getItem(LS_PROJECT_LEGACY);
+      if (legacy && PROJECT_PROFILES[legacy]) selectedProjects.add(legacy);
+      else selectedProjects.add('razor'); // sensible default
+    }
+    if (selectedTasks.size === 0) {
+      selectedTasks.add('إضافة ميزة');
+    }
+  })();
+
+  function loadList(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return [];
+      const v = JSON.parse(raw);
+      return Array.isArray(v) ? v : [];
+    } catch { return []; }
+  }
+  function saveList(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  }
+  function persistSelections() {
+    saveList(LS_PROJECTS_SELECTED, [...selectedProjects]);
+    saveList(LS_TASKS_SELECTED, [...selectedTasks]);
+  }
+
+  function loadEncryptedVault() {
+    const raw = localStorage.getItem(LS_VAULT);
+    if (!raw) return null;
+    try { return JSON.parse(raw); } catch { return null; }
+  }
+  function saveEncryptedVault(blob) {
+    localStorage.setItem(LS_VAULT, JSON.stringify(blob));
+  }
+
+  // ============================================================
+  //  ELEMENTS
+  // ============================================================
+  const $ = (id) => document.getElementById(id);
+  const screens = {
+    unlock:   $('screenUnlock'),
+    settings: $('screenSettings'),
+    main:     $('screenMain')
+  };
+
+  const unlockPass        = $('unlockPass');
+  const unlockBtn         = $('unlockBtn');
+  const unlockError       = $('unlockError');
+  const importBtnUnlock   = $('importBtnUnlock');
+  const importFileUnlock  = $('importFileUnlock');
+  const resetVaultBtn     = $('resetVaultBtn');
+
+  const providerSelect    = $('providerSelect');
+  const providerHelp      = $('providerHelp');
+  const apiKeyInput       = $('apiKey');
+  const keyHint           = $('keyHint');
+  const modelSelect       = $('modelSelect');
+  const customModel       = $('customModel');
+  const passphraseInput   = $('passphrase');
+  const saveKeyBtn        = $('saveKeyBtn');
+  const settingsError     = $('settingsError');
+  const exportBtn         = $('exportBtn');
+  const importBtnSettings = $('importBtnSettings');
+  const importFileSettings= $('importFileSettings');
+
+  const settingsBtn       = $('settingsBtn');
+  const lockBtn           = $('lockBtn');
+
+  // Sidebar refs
+  const projectList       = $('projectList');
+  const taskList          = $('taskList');
+  const addProjectForm    = $('addProjectForm');
+  const addTaskForm       = $('addTaskForm');
+  const newProjectInput   = $('newProjectInput');
+  const newTaskInput      = $('newTaskInput');
+  const projectError      = $('projectError');
+  const taskError         = $('taskError');
+  const projCount         = $('projCount');
+  const taskCount         = $('taskCount');
+  const selectionSummary  = $('selectionSummary');
+
+  const arabicInput       = $('arabicInput');
+  const techStack         = $('techStack');
+  const projectCtx        = $('projectCtx');
+  const optimizeBtn       = $('optimizeBtn');
+  const btnLabel          = $('btnLabel');
+  const btnLoading        = $('btnLoading');
+  const mainError         = $('mainError');
+  const providerStatus    = $('providerStatus');
+
+  const resultSection     = $('resultSection');
+  const resultText        = $('resultText');
+  const tokenBadge        = $('tokenBadge');
+  const copyBtn           = $('copyBtn');
+  const sendVscodeBtn     = $('sendVscodeBtn');
+  const resetBtn          = $('resetBtn');
+
+  // ============================================================
+  //  HELPERS
+  // ============================================================
+  function showScreen(name) {
+    Object.keys(screens).forEach(k => screens[k].classList.toggle('hidden', k !== name));
+  }
+  function showError(el, msg) { el.textContent = msg; el.style.display = 'block'; }
+  function hideError(el) { el.textContent = ''; el.style.display = 'none'; }
+
+  function populateModels(providerKey, currentId) {
+    const p = PROVIDERS[providerKey];
+    modelSelect.innerHTML = '';
+    p.models.forEach(m => {
+      const o = document.createElement('option');
+      o.value = m.id; o.textContent = m.name;
+      if (m.id === currentId) o.selected = true;
+      modelSelect.appendChild(o);
+    });
+  }
+
+  function refreshProviderUI() {
+    const p = PROVIDERS[providerSelect.value];
+    keyHint.innerHTML = p.keyHint + ' — <a href="' + p.keyUrl + '" target="_blank" rel="noopener">Get key ↗</a>';
+    providerHelp.textContent = 'Endpoint: ' + p.endpoint;
+    apiKeyInput.placeholder = p.keyPrefix + '...';
+    populateModels(providerSelect.value);
+  }
+
+  providerSelect.addEventListener('change', refreshProviderUI);
+
+  document.querySelectorAll('.toggle-visibility').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = $(btn.dataset.target);
+      if (!target) return;
+      if (target.type === 'password') { target.type = 'text'; btn.textContent = 'Hide'; }
+      else { target.type = 'password'; btn.textContent = 'Show'; }
+    });
+  });
+
+  // ============================================================
+  //  INIT
+  // ============================================================
+  function init() {
+    providerSelect.value = 'anthropic';
+    refreshProviderUI();
+    const blob = loadEncryptedVault();
+    if (blob) {
+      showScreen('unlock');
+      setTimeout(() => unlockPass.focus(), 50);
+    } else {
+      showScreen('settings');
+    }
+  }
+
+  // ============================================================
+  //  UNLOCK
+  // ============================================================
+  unlockBtn.addEventListener('click', async () => {
+    hideError(unlockError);
+    const pass = unlockPass.value;
+    if (!pass) { showError(unlockError, 'Enter your passphrase.'); return; }
+    const blob = loadEncryptedVault();
+    if (!blob) { showScreen('settings'); return; }
+    try {
+      const data = await decryptJSON(blob, pass);
+      vault = data;
+      passphrase = pass;
+      unlockPass.value = '';
+      enterMainScreen();
+    } catch {
+      showError(unlockError, 'Wrong passphrase or corrupted vault.');
+    }
+  });
+  unlockPass.addEventListener('keydown', e => { if (e.key === 'Enter') unlockBtn.click(); });
+
+  resetVaultBtn.addEventListener('click', () => {
+    if (!confirm('This will delete your encrypted settings from this browser. Continue?')) return;
+    localStorage.removeItem(LS_VAULT);
+    vault = null; passphrase = null;
+    showScreen('settings');
+  });
+
+  // ============================================================
+  //  SETTINGS — SAVE
+  // ============================================================
+  saveKeyBtn.addEventListener('click', async () => {
+    hideError(settingsError);
+    const provider = providerSelect.value;
+    const p = PROVIDERS[provider];
+    const key = apiKeyInput.value.trim();
+    const model = modelSelect.value;
+    const custom = customModel.value.trim();
+    const pass = passphraseInput.value;
+
+    if (!key) { showError(settingsError, 'Please enter your API key.'); return; }
+    if (!key.startsWith(p.keyPrefix)) {
+      showError(settingsError, 'Key for ' + p.label + ' should start with "' + p.keyPrefix + '".');
+      return;
+    }
+    if (!pass || pass.length < 4) {
+      showError(settingsError, 'Choose a passphrase of at least 4 characters.');
+      return;
+    }
+
+    vault = { provider, apiKey: key, model, customModel: custom };
+    passphrase = pass;
+
+    try {
+      const blob = await encryptJSON(vault, pass);
+      saveEncryptedVault(blob);
+      passphraseInput.value = '';
+      enterMainScreen();
+    } catch (e) {
+      showError(settingsError, 'Encryption failed: ' + (e.message || e));
+    }
+  });
+
+  // ============================================================
+  //  EXPORT / IMPORT
+  // ============================================================
+  exportBtn.addEventListener('click', () => {
+    const blob = loadEncryptedVault();
+    if (!blob) { showError(settingsError, 'Save your settings first, then export.'); return; }
+    const json = JSON.stringify(blob, null, 2);
+    const file = new Blob([json], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = 'prompt-optimizer.enc';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  });
+
+  function wireImport(btn, fileInput, errorEl, afterImport) {
+    btn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', async () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      try {
+        const text = await f.text();
+        const blob = JSON.parse(text);
+        if (!blob || !blob.ct || !blob.salt || !blob.iv) {
+          throw new Error('Not a valid encrypted vault file.');
+        }
+        saveEncryptedVault(blob);
+        hideError(errorEl);
+        afterImport();
+      } catch (e) {
+        showError(errorEl, 'Import failed: ' + (e.message || e));
+      } finally {
+        fileInput.value = '';
+      }
+    });
+  }
+  wireImport(importBtnSettings, importFileSettings, settingsError, () => {
+    alert('Imported. Now enter your passphrase to unlock.');
+    vault = null; passphrase = null;
+    showScreen('unlock');
+    setTimeout(() => unlockPass.focus(), 50);
+  });
+  wireImport(importBtnUnlock, importFileUnlock, unlockError, () => {
+    setTimeout(() => unlockPass.focus(), 50);
+  });
+
+  // ============================================================
+  //  ENTER MAIN
+  // ============================================================
+  function enterMainScreen() {
+    if (!vault) { showScreen('settings'); return; }
+    const p = PROVIDERS[vault.provider] || PROVIDERS.anthropic;
+    const modelDisplay = vault.customModel || vault.model;
+    providerStatus.textContent = p.label + ' · ' + modelDisplay;
+    showScreen('main');
+  }
+
+  settingsBtn.addEventListener('click', () => {
+    if (vault) {
+      providerSelect.value = vault.provider;
+      refreshProviderUI();
+      apiKeyInput.value = vault.apiKey;
+      populateModels(vault.provider, vault.model);
+      customModel.value = vault.customModel || '';
+      passphraseInput.value = '';
+    }
+    hideError(settingsError);
+    showScreen('settings');
+  });
+
+  lockBtn.addEventListener('click', () => {
+    vault = null; passphrase = null;
+    apiKeyInput.value = '';
+    showScreen('unlock');
+    setTimeout(() => unlockPass.focus(), 50);
+  });
+
+  // ============================================================
+  //  SIDEBAR — multi-select checkboxes + add custom
+  // ============================================================
+  function escapeHTML(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[c]);
+  }
+  function sanitizeLabel(raw) {
+    // strip control chars, collapse whitespace
+    return String(raw || '')
+      .replace(/[\u0000-\u001F\u007F]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function makeIdFromLabel(label) {
+    // safe id for custom items
+    return 'cust_' + Math.abs(hashStr(label)).toString(36);
+  }
+  function hashStr(s) {
+    let h = 0;
+    for (let i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; }
+    return h;
+  }
+
+  function getAllProjects() {
+    return [
+      ...BUILTIN_PROJECTS.map(p => ({ ...p, custom: false })),
+      ...customProjects.map(p => ({ ...p, custom: true }))
+    ];
+  }
+  function getAllTasks() {
+    return [
+      ...BUILTIN_TASKS.map(t => ({ id: t, label: t, custom: false })),
+      ...customTasks.map(t => ({ id: t, label: t, custom: true }))
+    ];
+  }
+
+  function buildCheckRow({ id, label, custom, checked, group, justAdded }) {
+    const row = document.createElement('label');
+    row.className = 'check-item' + (checked ? ' is-checked' : '') + (custom ? ' is-custom' : '') + (justAdded ? ' is-new' : '');
+    row.dataset.id = id;
+
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!checked;
+    cb.addEventListener('change', () => {
+      const set = group === 'project' ? selectedProjects : selectedTasks;
+      if (cb.checked) set.add(id); else set.delete(id);
+      row.classList.toggle('is-checked', cb.checked);
+      persistSelections();
+      updateSummary();
+    });
+
+    const span = document.createElement('span');
+    span.className = 'label-text';
+    span.textContent = label;
+
+    row.appendChild(cb);
+    row.appendChild(span);
+
+    if (custom) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'delete-x';
+      del.title = 'Delete';
+      del.textContent = '×';
+      del.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (group === 'project') {
+          customProjects = customProjects.filter(p => p.id !== id);
+          saveList(LS_PROJECTS_CUSTOM, customProjects);
+          selectedProjects.delete(id);
+          renderProjects();
+        } else {
+          customTasks = customTasks.filter(t => t !== id);
+          saveList(LS_TASKS_CUSTOM, customTasks);
+          selectedTasks.delete(id);
+          renderTasks();
+        }
+        persistSelections();
+        updateSummary();
+      });
+      row.appendChild(del);
+    }
+    return row;
+  }
+
+  function renderProjects(justAddedId) {
+    projectList.innerHTML = '';
+    getAllProjects().forEach(p => {
+      projectList.appendChild(buildCheckRow({
+        id: p.id, label: p.label, custom: p.custom,
+        checked: selectedProjects.has(p.id),
+        group: 'project',
+        justAdded: p.id === justAddedId
+      }));
+    });
+    updateSummary();
+  }
+  function renderTasks(justAddedId) {
+    taskList.innerHTML = '';
+    getAllTasks().forEach(t => {
+      taskList.appendChild(buildCheckRow({
+        id: t.id, label: t.label, custom: t.custom,
+        checked: selectedTasks.has(t.id),
+        group: 'task',
+        justAdded: t.id === justAddedId
+      }));
+    });
+    updateSummary();
+  }
+
+  function updateSummary() {
+    const projLabels = [...selectedProjects].map(id => {
+      const p = getAllProjects().find(x => x.id === id);
+      return p ? p.label : id;
+    });
+    const taskLabels = [...selectedTasks];
+
+    projCount.textContent = selectedProjects.size;
+    projCount.classList.toggle('zero', selectedProjects.size === 0);
+    taskCount.textContent = selectedTasks.size;
+    taskCount.classList.toggle('zero', selectedTasks.size === 0);
+
+    if (projLabels.length === 0 && taskLabels.length === 0) {
+      selectionSummary.innerHTML = '<span>لم يتم اختيار أي فلتر بعد.</span>';
+      return;
+    }
+    let html = '<span>Active filters:</span>';
+    projLabels.forEach(l => { html += ' <span class="summary-chip">' + escapeHTML(l) + '</span>'; });
+    taskLabels.forEach(l => { html += ' <span class="summary-chip task">' + escapeHTML(l) + '</span>'; });
+    selectionSummary.innerHTML = html;
+  }
+
+  function showFieldError(el, msg) {
+    el.textContent = msg;
+    if (msg) setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3500);
+  }
+
+  // Add custom project
+  addProjectForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const raw = newProjectInput.value;
+    const label = sanitizeLabel(raw);
+    if (!label) { showFieldError(projectError, 'الرجاء إدخال اسم.'); return; }
+    if (label.length < 2) { showFieldError(projectError, 'الاسم قصير جداً.'); return; }
+    if (label.length > 50) { showFieldError(projectError, 'الحد الأقصى 50 حرفاً.'); return; }
+    const exists = getAllProjects().some(p => p.label.toLowerCase() === label.toLowerCase());
+    if (exists) { showFieldError(projectError, 'هذا الخيار موجود بالفعل.'); return; }
+
+    const id = makeIdFromLabel(label);
+    customProjects.push({ id, label });
+    saveList(LS_PROJECTS_CUSTOM, customProjects);
+    selectedProjects.add(id);
+    persistSelections();
+    newProjectInput.value = '';
+    showFieldError(projectError, '');
+    renderProjects(id);
+  });
+
+  // Add custom task
+  addTaskForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const label = sanitizeLabel(newTaskInput.value);
+    if (!label) { showFieldError(taskError, 'الرجاء إدخال اسم.'); return; }
+    if (label.length < 2) { showFieldError(taskError, 'الاسم قصير جداً.'); return; }
+    if (label.length > 50) { showFieldError(taskError, 'الحد الأقصى 50 حرفاً.'); return; }
+    const exists = getAllTasks().some(t => t.label.toLowerCase() === label.toLowerCase());
+    if (exists) { showFieldError(taskError, 'هذا الخيار موجود بالفعل.'); return; }
+
+    customTasks.push(label);
+    saveList(LS_TASKS_CUSTOM, customTasks);
+    selectedTasks.add(label);
+    persistSelections();
+    newTaskInput.value = '';
+    showFieldError(taskError, '');
+    renderTasks(label);
+  });
+
+  renderProjects();
+  renderTasks();
+
+  // ---- collapsible sidebar sections (accordion) ----
+  const COLLAPSIBLES = [
+    { hdrId: 'hdrProject', secId: 'secProject' },
+    { hdrId: 'hdrTask',    secId: 'secTask'    }
+  ];
+  COLLAPSIBLES.forEach(({ hdrId, secId }) => {
+    const hdr = $(hdrId);
+    const sec = $(secId);
+    if (!hdr || !sec) return;
+    hdr.addEventListener('click', () => {
+      const isCollapsed = sec.classList.contains('collapsed');
+      // Close all
+      COLLAPSIBLES.forEach(c => $(c.secId).classList.add('collapsed'));
+      // Open clicked one only if it was closed
+      if (isCollapsed) sec.classList.remove('collapsed');
+    });
+  });
+
+  // ============================================================
+  //  OPTIMIZE
+  // ============================================================
+  function setLoading(loading) {
+    optimizeBtn.disabled = loading;
+    btnLabel.classList.toggle('hidden', loading);
+    btnLoading.classList.toggle('hidden', !loading);
+  }
+
+  function estimateTokens(text) {
+    if (!text) return 0;
+    return Math.max(1, Math.ceil(text.length / 4));
+  }
+
+  // ---- response cache (last 20) ----
+  const LS_CACHE = 'apo_cache_v1';
+  function readCache() {
+    try { return JSON.parse(localStorage.getItem(LS_CACHE) || '[]'); } catch { return []; }
+  }
+  function writeCacheEntry(k, text, tokens) {
+    const list = readCache().filter(e => e.k !== k);
+    list.unshift({ k, text, tokens, t: Date.now() });
+    localStorage.setItem(LS_CACHE, JSON.stringify(list.slice(0, 20)));
+  }
+  async function hashKey(s) {
+    const buf = await crypto.subtle.digest('SHA-256', enc.encode(s));
+    const arr = new Uint8Array(buf);
+    let hex = ''; for (let i = 0; i < arr.length; i++) hex += arr[i].toString(16).padStart(2, '0');
+    return hex.slice(0, 24);
+  }
+
+  // ---- history (last 50, full prompts) ----
+  const LS_HISTORY = 'apo_history_v1';
+  const LS_COST    = 'apo_cost_v1';
+  function readHistory() {
+    try { return JSON.parse(localStorage.getItem(LS_HISTORY) || '[]'); } catch { return []; }
+  }
+  function writeHistory(list) {
+    localStorage.setItem(LS_HISTORY, JSON.stringify(list.slice(0, 50)));
+  }
+  function addHistoryEntry(entry) {
+    const list = readHistory();
+    list.unshift(entry);
+    writeHistory(list);
+    renderHistory();
+  }
+  function readCost() {
+    try { return JSON.parse(localStorage.getItem(LS_COST) || '{"days":{}}'); }
+    catch { return { days: {} }; }
+  }
+  function addCost(inputTok, outputTok, model) {
+    const c = readCost();
+    const d = new Date().toISOString().slice(0,10);
+    if (!c.days[d]) c.days[d] = { in: 0, out: 0, calls: 0 };
+    c.days[d].in    += inputTok || 0;
+    c.days[d].out   += outputTok || 0;
+    c.days[d].calls += 1;
+    localStorage.setItem(LS_COST, JSON.stringify(c));
+    renderCost();
+  }
+  function renderCost() {
+    const c = readCost();
+    const d = new Date().toISOString().slice(0,10);
+    const today = c.days[d] || { in:0, out:0, calls:0 };
+    costTotalBadge.textContent = today.calls + ' calls · ' + (today.in + today.out) + ' tokens today';
+  }
+
+  // ---- rate-limit guard (cooldown after 2 consecutive 429) ----
+  let consecutive429 = 0;
+  let cooldownUntil = 0;
+  function inCooldown() { return Date.now() < cooldownUntil; }
+  function startCooldown(ms) {
+    cooldownUntil = Date.now() + ms;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+      if (left > 0) {
+        showError(mainError, 'Rate-limited. Cooling down… ' + left + 's');
+        setTimeout(tick, 1000);
+      } else {
+        hideError(mainError);
+        consecutive429 = 0;
+      }
+    };
+    tick();
+  }
+
+  // ---- live input token estimate ----
+  const verbosity     = $('verbosity');
+  const targetTool    = $('targetTool');
+  const inputEstimate = $('inputEstimate');
+  const templateSelect= $('templateSelect');
+  const templateHint  = $('templateHint');
+  const autoCtxBtn    = $('autoCtxBtn');
+  const diffMode      = $('diffMode');
+  const existingCodeField = $('existingCodeField');
+  const existingCode  = $('existingCode');
+  const reoptimizeBtn = $('reoptimizeBtn');
+  const costBadge     = $('costBadge');
+  const costTotalBadge= $('costTotalBadge');
+  const historyList   = $('historyList');
+  const exportHistoryBtn = $('exportHistoryBtn');
+  const importHistoryBtn = $('importHistoryBtn');
+  const importHistoryFile= $('importHistoryFile');
+  const exportPresetBtn  = $('exportPresetBtn');
+  const importPresetBtn  = $('importPresetBtn');
+  const importPresetFile = $('importPresetFile');
+  const clearHistoryBtn  = $('clearHistoryBtn');
+
+  function refreshInputEstimate() {
+    const len = arabicInput.value.length + (diffMode.checked ? existingCode.value.length : 0);
+    if (!len) { inputEstimate.textContent = ''; return; }
+    const inTokens = estimateTokens(arabicInput.value)
+                   + (diffMode.checked ? estimateTokens(existingCode.value) : 0)
+                   + 80;
+    const cap = ({ concise: 350, standard: 700, detailed: 1400 })[verbosity.value] || 700;
+    inputEstimate.textContent = '~' + inTokens + ' input tokens · max ' + cap + ' output tokens';
+  }
+  arabicInput.addEventListener('input', refreshInputEstimate);
+  verbosity.addEventListener('change', refreshInputEstimate);
+  existingCode.addEventListener('input', refreshInputEstimate);
+  diffMode.addEventListener('change', () => {
+    existingCodeField.classList.toggle('hidden', !diffMode.checked);
+    refreshInputEstimate();
+  });
+
+  // ---- templates: shapes prompt STRUCTURE (not a task label) ----
+  const TEMPLATE_HINTS = {
+    bugfix:     'Prompt will ask for root-cause analysis + minimal fix + regression test.',
+    feature:    'Prompt will ask for acceptance criteria + new files + edge cases.',
+    'api-crud': 'Prompt will define route, HTTP verbs, DTOs, validation, status codes.',
+    component:  'Prompt will describe inputs, state, outputs, styling and accessibility.',
+    refactor:   'Prompt will require preserved behavior + before/after structure rationale.',
+    test:       'Prompt will list test scenarios, framework, and coverage threshold.',
+    migration:  'Prompt will include schema changes, up/down script, and rollback plan.',
+    review:     'Prompt will group findings by severity: security, perf, readability.'
+  };
+  // Tracks the last injected template prefix so we can replace it on change
+  let _lastTemplateAr = '';
+  templateSelect.addEventListener('change', () => {
+    templateHint.textContent = TEMPLATE_HINTS[templateSelect.value] || '';
+    // Strip old prefix (exact match from start) then prepend new one
+    if (_lastTemplateAr && arabicInput.value.startsWith(_lastTemplateAr)) {
+      arabicInput.value = arabicInput.value.slice(_lastTemplateAr.length);
+    }
+    const t = TEMPLATES[templateSelect.value];
+    if (t) {
+      arabicInput.value = t.ar + arabicInput.value;
+      _lastTemplateAr = t.ar;
+    } else {
+      _lastTemplateAr = '';
+    }
+    arabicInput.focus();
+  });
+
+  // ---- templates: prompt structure presets ----
+  const TEMPLATES = {
+    bugfix:     { ar: 'إصلاح بق: ',                    hint: 'Identify root cause, propose minimal fix, list affected files, add regression test.' },
+    feature:    { ar: 'إضافة ميزة: ',                   hint: 'Specify acceptance criteria, list new files/changes, mention edge cases and validation.' },
+    'api-crud': { ar: 'API CRUD لـ: ',                  hint: 'Define route, HTTP verbs, request/response DTOs, validation, status codes, auth.' },
+    component:  { ar: 'مكوّن واجهة: ',                  hint: 'Define props/inputs, state, events/outputs, styling approach, a11y.' },
+    refactor:   { ar: 'ريفاكتور لـ: ',                  hint: 'Preserve behavior, list before/after structure, justify each change.' },
+    test:       { ar: 'كتابة اختبارات لـ: ',            hint: 'List scenarios (happy/edge/error), specify framework, target coverage threshold.' },
+    migration:  { ar: 'مايجريشن قاعدة بيانات لـ: ',    hint: 'Show schema changes, up/down migration, data backfill plan, rollback safety.' },
+    review:     { ar: 'مراجعة الكود: ',                 hint: 'Security, performance, readability, idioms; group findings by severity.' }
+  };
+  // (second templateSelect handler and quickTaskType handler removed — sidebar is the single source of truth)
+
+  // ---- few-shot examples (only injected in detailed mode) ----
+  const FEW_SHOT = [
+    {
+      ar: 'أضف زر تسجيل خروج',
+      en: 'Goal: Add a logout button to the app header.\nRequirements:\n- Place the button in `components/AppHeader` (or current header location).\n- On click, call the existing auth service\'s `signOut()` and redirect to `/login`.\n- Show a brief loading state while the request is in-flight.\nConstraints: Reuse existing button styles. Do not introduce new dependencies.\nExpected Output: Updated header file + any minor router/auth-service edits, no other changes.'
+    }
+  ];
+
+  // ---- File picker: browse workspace files from VS Code bridge ----
+  const filePickerOverlay  = $('filePickerOverlay');
+  const filePickerList     = $('filePickerList');
+  const filePickerSearch   = $('filePickerSearch');
+  const filePickerCount    = $('filePickerCount');
+  const filePickerTitle    = $('filePickerTitle');
+  const filePickerMsg      = $('filePickerMsg');
+  const filePickerConfirm  = $('filePickerConfirm');
+
+  let _pickerFiles = [];        // [{path, lang}]
+  let _pickerSelected = new Set(); // relative paths
+  let _pickerPort = null;
+
+  function openFilePicker(port, workspace) {
+    _pickerPort = port;
+    _pickerSelected.clear();
+    filePickerTitle.textContent = '📂 ' + workspace + ' — اختر الملفات / Select Files';
+    filePickerSearch.value = '';
+    filePickerList.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-muted);font-size:13px;">جاري التحميل… / Loading…</div>';
+    filePickerCount.textContent = '0 محدد / 0 selected';
+    filePickerOverlay.classList.remove('hidden');
+    filePickerSearch.focus();
+
+    fetch('http://127.0.0.1:' + port + '/files')
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status + ' — يحتاج إعادة تشغيل VS Code / Needs VS Code reload');
+        return r.json();
+      })
+      .then(data => {
+        _pickerFiles = data.files || [];
+        if (!_pickerFiles.length) {
+          filePickerList.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:12px;">لا توجد ملفات / No files found</div>';
+          return;
+        }
+        renderPickerList('');
+      })
+      .catch(err => {
+        filePickerList.innerHTML = '<div style="padding:16px;color:var(--danger-text);font-size:12px;">'
+          + '⚠ ' + (err && err.message ? err.message : 'فشل الاتصال')
+          + '<br><br><strong>الحل:</strong> في VS Code افتح Command Palette ثم اكتب <code>Developer: Reload Window</code> ثم اضغط Enter'
+          + '</div>';
+      });
+  }
+
+  function renderPickerList(filter) {
+    const q = filter.toLowerCase().trim();
+    const visible = q ? _pickerFiles.filter(f => f.path.toLowerCase().includes(q)) : _pickerFiles;
+    if (!visible.length) {
+      filePickerList.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:12px;">لا توجد نتائج / No matches</div>';
+      return;
+    }
+    filePickerList.innerHTML = '';
+    visible.forEach(f => {
+      const row = document.createElement('label');
+      row.className = 'file-row' + (_pickerSelected.has(f.path) ? ' selected' : '');
+      row.title = f.path;
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = _pickerSelected.has(f.path);
+      cb.addEventListener('change', () => {
+        if (cb.checked) _pickerSelected.add(f.path);
+        else _pickerSelected.delete(f.path);
+        row.classList.toggle('selected', cb.checked);
+        updatePickerCount();
+      });
+      const lang = document.createElement('span');
+      lang.className = 'file-lang';
+      lang.textContent = f.lang || '?';
+      const pth = document.createElement('span');
+      pth.className = 'file-path';
+      pth.textContent = f.path;
+      row.appendChild(cb);
+      row.appendChild(lang);
+      row.appendChild(pth);
+      filePickerList.appendChild(row);
+    });
+  }
+
+  function updatePickerCount() {
+    const n = _pickerSelected.size;
+    filePickerCount.textContent = n + ' ' + (n === 1 ? 'ملف محدد / 1 selected' : 'ملفات محددة / selected');
+  }
+
+  filePickerSearch.addEventListener('input', () => renderPickerList(filePickerSearch.value));
+  $('filePickerClose').addEventListener('click', () => filePickerOverlay.classList.add('hidden'));
+  filePickerOverlay.addEventListener('click', e => { if (e.target === filePickerOverlay) filePickerOverlay.classList.add('hidden'); });
+  $('filePickerSelectAll').addEventListener('click', () => {
+    const q = filePickerSearch.value.toLowerCase().trim();
+    const visible = q ? _pickerFiles.filter(f => f.path.toLowerCase().includes(q)) : _pickerFiles;
+    visible.forEach(f => _pickerSelected.add(f.path));
+    renderPickerList(filePickerSearch.value);
+    updatePickerCount();
+  });
+  $('filePickerClearSel').addEventListener('click', () => {
+    _pickerSelected.clear();
+    renderPickerList(filePickerSearch.value);
+    updatePickerCount();
+  });
+
+  filePickerConfirm.addEventListener('click', () => {
+    if (!_pickerSelected.size) { filePickerOverlay.classList.add('hidden'); return; }
+    const paths = [..._pickerSelected].sort();
+    // Build hashtag references: #filename (short name only)
+    const tags = paths.map(p => '#' + p.split(/[\\/]/).pop()).join(' ');
+    const base = arabicInput.value.trimEnd();
+    arabicInput.value = (base ? base + '\n\n' : '') + tags;
+    arabicInput.focus();
+    refreshInputEstimate();
+    filePickerOverlay.classList.add('hidden');
+  });
+
+  // autoCtxBtn now opens the file picker for the selected VS Code window
+  autoCtxBtn.addEventListener('click', async () => {
+    if (!discoveredInstances.length) await discoverInstances();
+    if (!discoveredInstances.length) {
+      vscodeStatus.textContent = '⚠ No VS Code bridge detected.';
+      return;
+    }
+    const port = parseInt(vscodeTarget.value, 10) || discoveredInstances[0].port;
+    const inst = discoveredInstances.find(i => i.port === port);
+    openFilePicker(port, inst ? inst.workspace : 'Workspace');
+  });
+
+  // ---- provider routing helper: pick cheapest-suitable model when verbosity changes (OpenRouter only) ----
+  function autoRouteModel(provider, verbosityVal, currentModel) {
+    if (provider !== 'openrouter') return currentModel;
+    if (verbosityVal === 'concise')  return 'anthropic/claude-haiku-4.5';
+    if (verbosityVal === 'detailed') return 'anthropic/claude-sonnet-4';
+    return currentModel;
+  }
+
+  async function runOptimize({ refineNote } = {}) {
+    hideError(mainError);
+    if (!vault) { showScreen('unlock'); return; }
+    if (inCooldown()) return;
+
+    const input = arabicInput.value.trim();
+    if (!input) { showError(mainError, 'الرجاء إدخال طلبك بالعربية.'); return; }
+
+    const provider = PROVIDERS[vault.provider];
+    if (!provider) { showError(mainError, 'Unknown provider.'); return; }
+
+    const verbosityVal = verbosity.value;
+    const baseModel = (vault.customModel && vault.customModel.trim()) || vault.model;
+    const model = autoRouteModel(vault.provider, verbosityVal, baseModel);
+
+    const selectedProjArr = [...selectedProjects];
+    const projectLabels = selectedProjArr.map(id => {
+      const p = getAllProjects().find(x => x.id === id);
+      return p ? p.label : id;
+    });
+    const builtinGuidance = selectedProjArr
+      .filter(id => PROJECT_PROFILES[id])
+      .map(id => '• ' + PROJECT_PROFILES[id].label + ': ' + PROJECT_PROFILES[id].guidance)
+      .join('\n');
+    const defaultStack = selectedProjArr
+      .map(id => PROJECT_PROFILES[id] && PROJECT_PROFILES[id].defaultStack)
+      .filter(Boolean).join('; ');
+
+    const taskArr = [...selectedTasks];
+    const taskList_ = taskArr.length ? taskArr.join(', ') : '(general)';
+    const stack = techStack.value.trim() || defaultStack || '(not specified)';
+    const ctx   = projectCtx.value.trim() || '(not specified)';
+
+    const toolVal = targetTool.value;
+    const VERBOSITY_MAP = {
+      concise:  { max: 350,  hint: 'Output 60-150 words. No headings unless essential. One paragraph + at most one short bullet list.' },
+      standard: { max: 700,  hint: 'Output 150-350 words. Use compact sections only when they add clarity (Goal / Requirements / Constraints).' },
+      detailed: { max: 1400, hint: 'Output 350-700 words. Full structure (Goal / Requirements / Constraints / Acceptance Criteria / Expected Output).' }
+    };
+    const TOOL_HINT = {
+      copilot:      'Audience: GitHub Copilot inside VS Code. Reference exact file paths and existing patterns. Avoid restating things visible in open files.',
+      cursor:       'Audience: Cursor IDE. Use @file mentions when referencing files; favor surgical diff-style requirements.',
+      'claude-code':'Audience: Claude Code CLI. Allow multi-file plans and ask for explicit file edits.',
+      generic:      'Audience: a general AI coding assistant.'
+    };
+    const v = VERBOSITY_MAP[verbosityVal] || VERBOSITY_MAP.standard;
+    const tplHint = TEMPLATES[templateSelect.value] ? TEMPLATES[templateSelect.value].hint : '';
+
+    let system =
+      'Convert Arabic developer requests into precise English prompts for AI coding assistants. ' +
+      'Output ONLY the prompt — no preamble, no explanation, no markdown fences, no meta-commentary. ' +
+      v.hint + ' ' + (TOOL_HINT[toolVal] || '') +
+      (tplHint ? '\nTemplate: ' + tplHint : '') +
+      (builtinGuidance ? '\n\nStack rules:\n' + builtinGuidance : '') +
+      (projectLabels.length > 1 ? '\nMultiple stacks listed — separate concerns clearly per stack.' : '') +
+      (diffMode.checked ? '\nDIFF MODE: The user provides existing code. Output a minimal change plan using unified-diff style hunks or "Replace block X with Y" instructions. Do not rewrite untouched code.' : '');
+
+    if (verbosityVal === 'detailed') {
+      const ex = FEW_SHOT[0];
+      system += '\n\nExample:\nArabic: "' + ex.ar + '"\nOptimized:\n' + ex.en;
+    }
+
+    let user =
+      'Arabic: "' + input + '"\n' +
+      'Tasks: ' + taskList_ + '\n' +
+      'Stack: ' + stack +
+      (ctx !== '(not specified)' ? '\nContext: ' + ctx : '');
+    if (diffMode.checked && existingCode.value.trim()) {
+      user += '\n\nExisting code:\n```\n' + existingCode.value.trim() + '\n```';
+    }
+    if (refineNote) {
+      user += '\n\nRefinement request: ' + refineNote +
+              '\n\nPrevious output:\n' + (resultText.textContent || '');
+    }
+
+    const cacheKey = await hashKey(verbosityVal + '|' + toolVal + '|' + system + '|' + user);
+    const cached = !refineNote && readCache().find(e => e.k === cacheKey);
+    if (cached) {
+      resultText.textContent = cached.text;
+      tokenBadge.textContent = '~' + cached.tokens + ' tokens (cached)';
+      costBadge.style.display = 'inline-block';
+      costBadge.textContent = '$0.00 (cache)';
+      resultSection.style.display = 'block';
+      resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    const req = provider.buildRequest({ apiKey: vault.apiKey, model, system, user, maxTokens: v.max });
+    const inputTokens = estimateTokens(system + user);
+
+    setLoading(true);
+    if (!refineNote) resultSection.style.display = 'none';
+
+    try {
+      const res = await fetch(req.url, {
+        method: 'POST',
+        headers: req.headers,
+        body: JSON.stringify(req.body)
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 429) {
+        consecutive429++;
+        if (consecutive429 >= 2) startCooldown(30000);
+        showError(mainError, 'Rate limited (' + consecutive429 + '/2). ' +
+          (consecutive429 >= 2 ? 'Cooling down 30s.' : 'Try again shortly.'));
+        return;
+      }
+      if (!res.ok) {
+        showError(mainError, provider.parseError(data, res.status));
+        return;
+      }
+      consecutive429 = 0;
+
+      const { text, tokens } = provider.parseResponse(data);
+      if (!text) { showError(mainError, 'Empty response from API.'); return; }
+
+      resultText.textContent = text;
+      const outTokens = (tokens != null) ? tokens : estimateTokens(text);
+      tokenBadge.textContent = '~' + outTokens + ' tokens';
+      costBadge.style.display = 'inline-block';
+      costBadge.textContent = inputTokens + ' in / ' + outTokens + ' out';
+      writeCacheEntry(cacheKey, text, outTokens);
+      addCost(inputTokens, outTokens, model);
+      addHistoryEntry({
+        t: Date.now(),
+        ar: input,
+        en: text,
+        model,
+        provider: vault.provider,
+        verbosity: verbosityVal,
+        tool: toolVal,
+        inTok: inputTokens,
+        outTok: outTokens
+      });
+      resultSection.style.display = 'block';
+      resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      showError(mainError, 'Network error: ' + (err && err.message ? err.message : String(err)));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  optimizeBtn.addEventListener('click', () => runOptimize());
+  reoptimizeBtn.addEventListener('click', async () => {
+    const note = prompt('What should be improved? (e.g. "shorter", "add tests", "use Razor Pages instead")');
+    if (!note) return;
+    runOptimize({ refineNote: note });
+  });
+
+  // ---- history rendering ----
+  function renderHistory() {
+    const list = readHistory();
+    historyList.innerHTML = '';
+    if (!list.length) {
+      historyList.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">(empty)</div>';
+      return;
+    }
+    list.forEach((h, idx) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface-2);';
+      const date = new Date(h.t).toLocaleString();
+      const arPreview = (h.ar || '').slice(0, 80);
+      row.innerHTML =
+        '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-muted);">' +
+          '<span dir="rtl">' + escapeHtml(arPreview) + (h.ar.length > 80 ? '…' : '') + '</span>' +
+          '<span>' + date + ' · ' + (h.outTok||'?') + 'tok</span>' +
+        '</div>' +
+        '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<button class="btn btn-secondary" data-act="reuse" data-i="'+idx+'" style="font-size:11px;padding:4px 8px;">↻ Reuse</button>' +
+          '<button class="btn btn-secondary" data-act="copy"  data-i="'+idx+'" style="font-size:11px;padding:4px 8px;">📋 Copy</button>' +
+          '<button class="btn btn-secondary" data-act="del"   data-i="'+idx+'" style="font-size:11px;padding:4px 8px;">🗑</button>' +
+          '<span style="font-size:11px;color:var(--text-muted);align-self:center;">' + (h.model||'') + '</span>' +
+        '</div>';
+      historyList.appendChild(row);
+    });
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    })[c]);
+  }
+  historyList.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button[data-act]');
+    if (!btn) return;
+    const i = parseInt(btn.dataset.i, 10);
+    const list = readHistory();
+    const h = list[i]; if (!h) return;
+    if (btn.dataset.act === 'reuse') {
+      arabicInput.value = h.ar;
+      resultText.textContent = h.en;
+      tokenBadge.textContent = '~' + (h.outTok||0) + ' tokens (history)';
+      costBadge.style.display = 'inline-block';
+      costBadge.textContent = (h.inTok||0) + ' in / ' + (h.outTok||0) + ' out';
+      resultSection.style.display = 'block';
+      resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (btn.dataset.act === 'copy') {
+      try { await navigator.clipboard.writeText(h.en); flashBtn(btn, 'Copied'); } catch {}
+    } else if (btn.dataset.act === 'del') {
+      list.splice(i, 1);
+      writeHistory(list);
+      renderHistory();
+    }
+  });
+
+  function downloadJson(filename, obj) {
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 100);
+  }
+  exportHistoryBtn.addEventListener('click', () => {
+    downloadJson('apo-history-' + Date.now() + '.json', { type: 'apo-history', items: readHistory() });
+  });
+  importHistoryBtn.addEventListener('click', () => importHistoryFile.click());
+  importHistoryFile.addEventListener('change', async () => {
+    const f = importHistoryFile.files[0]; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (data && data.type === 'apo-history' && Array.isArray(data.items)) {
+        const merged = [...data.items, ...readHistory()].slice(0, 50);
+        writeHistory(merged);
+        renderHistory();
+      } else { showError(mainError, 'Invalid history file.'); }
+    } catch { showError(mainError, 'Cannot parse JSON.'); }
+    importHistoryFile.value = '';
+  });
+  exportPresetBtn.addEventListener('click', () => {
+    downloadJson('apo-preset-' + Date.now() + '.json', {
+      type: 'apo-preset',
+      verbosity: verbosity.value,
+      targetTool: targetTool.value,
+      selectedProjects: [...selectedProjects],
+      selectedTasks: [...selectedTasks],
+      customProjects, customTasks,
+      techStack: techStack.value,
+      projectCtx: projectCtx.value
+    });
+  });
+  importPresetBtn.addEventListener('click', () => importPresetFile.click());
+  importPresetFile.addEventListener('change', async () => {
+    const f = importPresetFile.files[0]; if (!f) return;
+    try {
+      const d = JSON.parse(await f.text());
+      if (d && d.type === 'apo-preset') {
+        if (d.verbosity)  verbosity.value  = d.verbosity;
+        if (d.targetTool) targetTool.value = d.targetTool;
+        if (Array.isArray(d.selectedProjects)) selectedProjects = new Set(d.selectedProjects);
+        if (Array.isArray(d.selectedTasks))    selectedTasks    = new Set(d.selectedTasks);
+        if (Array.isArray(d.customProjects)) {
+          customProjects = d.customProjects;
+          saveList(LS_PROJECTS_CUSTOM, customProjects);
+        }
+        if (Array.isArray(d.customTasks)) {
+          customTasks = d.customTasks;
+          saveList(LS_TASKS_CUSTOM, customTasks);
+        }
+        if (d.techStack !== undefined)  techStack.value = d.techStack;
+        if (d.projectCtx !== undefined) projectCtx.value = d.projectCtx;
+        persistSelections();
+        renderProjects(); renderTasks();
+        flashBtn(exportPresetBtn, 'Imported ✓');
+      } else { showError(mainError, 'Invalid preset file.'); }
+    } catch { showError(mainError, 'Cannot parse JSON.'); }
+    importPresetFile.value = '';
+  });
+  clearHistoryBtn.addEventListener('click', () => {
+    if (confirm('Clear all history?')) {
+      writeHistory([]);
+      renderHistory();
+    }
+  });
+
+  renderHistory();
+  renderCost();
+
+  // ============================================================
+  //  COPY / RESET
+  // ============================================================
+  // ============================================================
+  //  SEND TO VS CODE COPILOT — multi-instance aware
+  //  Discovers all running VS Code windows that have the bridge
+  //  extension by scanning ports 39871-39880, lets the user pick
+  //  the target workspace, supports both "send" and "new chat".
+  // ============================================================
+  const BRIDGE_PORTS = [];
+  for (let p = 39871; p <= 39880; p++) BRIDGE_PORTS.push(p);
+
+  const vscodeTarget    = $('vscodeTarget');
+  const sendVscodeNewBtn = $('sendVscodeNewBtn');
+  const vscodeStatus    = $('vscodeStatus');
+
+  let discoveredInstances = []; // [{port, workspace, instanceId}]
+
+  async function probePort(port) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 400);
+      const res = await fetch('http://127.0.0.1:' + port + '/health', { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data.name === 'arabic-prompt-bridge') {
+        return { port, workspace: data.workspace || '(unknown)', instanceId: data.instanceId };
+      }
+    } catch { /* port not in use or not our bridge */ }
+    return null;
+  }
+
+  async function discoverInstances() {
+    const previous = vscodeTarget.value;
+    const results = await Promise.all(BRIDGE_PORTS.map(probePort));
+    discoveredInstances = results.filter(Boolean);
+
+    vscodeTarget.innerHTML = '';
+    if (!discoveredInstances.length) {
+      const opt = document.createElement('option');
+      opt.value = ''; opt.textContent = '⚠ No VS Code detected';
+      vscodeTarget.appendChild(opt);
+      vscodeStatus.textContent = 'Bridge extension not running in any VS Code window. Will use clipboard fallback.';
+      return;
+    }
+    for (const inst of discoveredInstances) {
+      const opt = document.createElement('option');
+      opt.value = inst.port;
+      opt.textContent = inst.workspace + '  (:' + inst.port + ')';
+      vscodeTarget.appendChild(opt);
+    }
+    // Restore previous selection if still valid
+    if (previous && discoveredInstances.some(i => String(i.port) === previous)) {
+      vscodeTarget.value = previous;
+    }
+    vscodeStatus.textContent = discoveredInstances.length + ' VS Code instance(s) detected. Each has its own chat history.';
+  }
+
+  async function postPrompt(port, prompt, mode) {
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 3000);
+      const res = await fetch('http://127.0.0.1:' + port + '/prompt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, mode }),
+        signal: ctrl.signal
+      });
+      clearTimeout(t);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch { return null; }
+  }
+
+  function flashBtn(btn, label) {
+    const original = btn.textContent;
+    btn.textContent = label;
+    btn.classList.add('copied-flash');
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.classList.remove('copied-flash');
+    }, 1800);
+  }
+
+  async function fallbackDeepLink(text, btn) {
+    try { await navigator.clipboard.writeText(text); } catch {}
+    const url = 'vscode://GitHub.copilot-chat/chat?prompt=' + encodeURIComponent(text);
+    window.location.href = url;
+    flashBtn(btn, 'Copied + opening…');
+  }
+
+  async function sendToTarget(mode, btn) {
+    const text = resultText.textContent;
+    if (!text) return;
+
+    // Refresh discovery if stale (more than 10s) or empty
+    if (!discoveredInstances.length) await discoverInstances();
+
+    const port = parseInt(vscodeTarget.value, 10);
+    if (!port) { await fallbackDeepLink(text, btn); return; }
+
+    const result = await postPrompt(port, text, mode);
+    if (result && result.ok) {
+      flashBtn(btn, '✓ ' + (result.workspace || 'Sent'));
+      vscodeStatus.textContent = 'Sent to "' + (result.workspace || '?') + '" (' +
+        (mode === 'new-chat' ? 'new chat' : 'current chat') + ') at ' +
+        new Date().toLocaleTimeString();
+    } else {
+      // Target died; rediscover and fallback
+      await discoverInstances();
+      await fallbackDeepLink(text, btn);
+    }
+  }
+
+  sendVscodeBtn.addEventListener('click', () => sendToTarget('chat', sendVscodeBtn));
+  sendVscodeNewBtn.addEventListener('click', () => sendToTarget('new-chat', sendVscodeNewBtn));
+  vscodeTarget.addEventListener('mousedown', () => { discoverInstances(); }, { once: false });
+  $('refreshInstancesBtn').addEventListener('click', () => discoverInstances());
+
+  // Initial discovery + periodic refresh while page is visible
+  discoverInstances();
+  setInterval(() => { if (!document.hidden) discoverInstances(); }, 15000);
+
+  copyBtn.addEventListener('click', async () => {
+    const text = resultText.textContent;
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+    }
+    const original = copyBtn.textContent;
+    copyBtn.textContent = 'Copied ✓';
+    copyBtn.classList.add('copied-flash');
+    setTimeout(() => {
+      copyBtn.textContent = original;
+      copyBtn.classList.remove('copied-flash');
+    }, 1400);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    arabicInput.value = '';
+    techStack.value = '';
+    projectCtx.value = '';
+    resultText.textContent = '';
+    resultSection.style.display = 'none';
+    hideError(mainError);
+    arabicInput.focus();
+  });
+
+  // ============================================================
+  //  GO
+  // ============================================================
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "name": "arabic-prompt-bridge",
+  "displayName": "Arabic Prompt Bridge",
+  "description": "Bridge between the Arabic Prompt Optimizer web app and GitHub Copilot Chat in VS Code.",
+  "version": "0.5.0",
+  "publisher": "local",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      {
+        "command": "arabicPromptBridge.start",
+        "title": "Arabic Prompt Bridge: Start local server"
+      },
+      {
+        "command": "arabicPromptBridge.stop",
+        "title": "Arabic Prompt Bridge: Stop local server"
+      },
+      {
+        "command": "arabicPromptBridge.newChat",
+        "title": "Arabic Prompt Bridge: Open new Copilot Chat"
+      },
+      {
+        "command": "arabicPromptBridge.sendToChat",
+        "title": "Arabic Prompt Bridge: Send clipboard to Copilot Chat"
+      }
+    ],
+    "configuration": {
+      "title": "Arabic Prompt Bridge",
+      "properties": {
+        "arabicPromptBridge.port": {
+          "type": "number",
+          "default": 39871,
+          "description": "Preferred local HTTP port. If busy, the bridge tries 39871-39880 in order. Loopback only."
+        },
+        "arabicPromptBridge.allowedOrigins": {
+          "type": "array",
+          "default": ["*"],
+          "description": "Origins allowed to POST to the bridge. Use ['*'] for any (file:// included), or specific origins like 'http://localhost:5500'."
+        },
+        "arabicPromptBridge.autoStart": {
+          "type": "boolean",
+          "default": true,
+          "description": "Start the bridge automatically when VS Code launches."
+        }
+      }
+    }
+  }
+}
