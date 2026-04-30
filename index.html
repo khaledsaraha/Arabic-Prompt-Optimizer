@@ -435,7 +435,73 @@
     display: flex; justify-content: space-between; flex-wrap: wrap;
     gap: 4px; margin-top: 8px;
     font-size: 11px; color: var(--text-muted);
-  }  /* ===== File picker modal ===== */
+  }  /* ===== History view modal ===== */
+  .hv-modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 1100;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .hv-modal-overlay.hidden { display: none !important; }
+  .hv-modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 40px rgba(0,0,0,0.35);
+    width: 100%; max-width: 720px;
+    max-height: 88vh;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .hv-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .hv-header strong { font-size: 14px; }
+  .hv-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .hv-close {
+    background: transparent; border: none;
+    font-size: 22px; color: var(--text-muted);
+    cursor: pointer; line-height: 1; padding: 0 6px;
+  }
+  .hv-close:hover { color: var(--text); }
+  .hv-body {
+    flex: 1; overflow-y: auto;
+    display: flex; flex-direction: column;
+  }
+  .hv-section {
+    padding: 16px 20px;
+  }
+  .hv-section + .hv-section { border-top: 1px solid var(--border); }
+  .hv-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .hv-ar {
+    font-size: 16px; line-height: 1.75;
+    direction: rtl; text-align: right;
+    color: var(--text);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .hv-en {
+    background: var(--code-bg); color: var(--code-fg);
+    padding: 14px; border-radius: 8px;
+    font-family: var(--font-mono); font-size: 12.5px; line-height: 1.65;
+    white-space: pre-wrap; word-break: break-word;
+    direction: ltr; text-align: left;
+  }
+  .hv-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px;
+    flex-shrink: 0;
+  }
+
+
   .modal-overlay {
     position: fixed; inset: 0;
     background: rgba(0,0,0,0.5);
@@ -613,7 +679,10 @@
   <section id="screenMain" class="screen hidden">
     <div class="app-header">
       <h1 class="app-title">محسّن البرومبت</h1>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <a href="docs.html" target="_blank" class="icon-btn" title="التوثيق / Documentation" aria-label="Documentation" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+        </a>
         <button class="icon-btn" id="lockBtn" title="Lock" aria-label="Lock">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -803,7 +872,11 @@
         <!-- السجل / History panel -->
         <div class="card" id="historyCard" style="margin-top:16px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <strong style="font-size:14px;">📜 السجل / Prompt History</strong>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong style="font-size:14px;">📜 السجل / Prompt History</strong>
+              <span id="historyFilterBadge" style="font-size:11px;padding:2px 8px;background:var(--primary);color:var(--primary-fg);border-radius:999px;display:none;"></span>
+              <button id="historyClearFilterBtn" class="btn btn-secondary" style="font-size:11px;padding:3px 8px;display:none;" title="عرض كل المحادثات">✕ الكل</button>
+            </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <span class="badge" id="costTotalBadge">0 tokens today</span>
               <button class="btn btn-secondary" id="exportHistoryBtn" title="تصدير السجل / Export history">⬇ Export</button>
@@ -821,6 +894,34 @@
       </div> <!-- /.main-area -->
     </div> <!-- /.layout -->
   </section>
+
+  <!-- ============ History view modal ============ -->
+  <div class="hv-modal-overlay hidden" id="hvOverlay">
+    <div class="hv-modal-box">
+      <div class="hv-header">
+        <div>
+          <strong>👁 عرض المحادثة / View Prompt</strong>
+          <div class="hv-meta" id="hvMeta"></div>
+        </div>
+        <button class="hv-close" id="hvClose" title="إغلاق / Close">×</button>
+      </div>
+      <div class="hv-body">
+        <div class="hv-section">
+          <div class="hv-label">🇸🇦 الطلب بالعربية</div>
+          <div class="hv-ar" id="hvAr"></div>
+        </div>
+        <div class="hv-section">
+          <div class="hv-label">🇬🇧 البرومبت المحسّن / Optimized Prompt</div>
+          <pre class="hv-en" id="hvEn"></pre>
+        </div>
+      </div>
+      <div class="hv-footer">
+        <button class="btn btn-secondary" id="hvCopy">📋 نسخ البرومبت / Copy</button>
+        <button class="btn btn-secondary" id="hvReuse">↻ إعادة استخدام / Reuse</button>
+        <button class="btn btn-secondary" id="hvClose2">إغلاق / Close</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ============ File picker modal ============ -->
   <div class="modal-overlay hidden" id="filePickerOverlay">
@@ -2060,6 +2161,9 @@
       costBadge.textContent = inputTokens + ' in / ' + outTokens + ' out';
       writeCacheEntry(cacheKey, text, outTokens);
       addCost(inputTokens, outTokens, model);
+      const _selOpt = vscodeTarget && vscodeTarget.selectedIndex >= 0 ? vscodeTarget.options[vscodeTarget.selectedIndex] : null;
+      const _wsName  = _selOpt && _selOpt.value ? _selOpt.text.split('  (:')[0].trim() : '';
+      const _wsPort  = _selOpt && _selOpt.value ? parseInt(_selOpt.value, 10) : null;
       addHistoryEntry({
         t: Date.now(),
         ar: input,
@@ -2069,7 +2173,9 @@
         verbosity: verbosityVal,
         tool: toolVal,
         inTok: inputTokens,
-        outTok: outTokens
+        outTok: outTokens,
+        workspace: _wsName || '',
+        wsPort: _wsPort || null
       });
       resultSection.style.display = 'block';
       resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2088,44 +2194,134 @@
   });
 
   // ---- history rendering ----
+  const HISTORY_PAGE = 7;
+  let _historyFilterPort = null; // null = show all
+  function makeHistoryRow(h, idx) {
+    const row = document.createElement('div');
+    row.style.cssText = 'border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface-2);';
+    const date = new Date(h.t).toLocaleString();
+    const arPreview = (h.ar || '').slice(0, 80);
+    const wsBadge = h.workspace
+      ? '<span style="font-size:10px;padding:2px 6px;background:var(--primary);color:var(--primary-fg);border-radius:999px;flex-shrink:0;" title="' + escapeHtml(h.workspace) + (h.wsPort ? ' :'+h.wsPort : '') + '">🖥 ' + escapeHtml(h.workspace) + '</span>'
+      : '';
+    row.innerHTML =
+      '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-muted);flex-wrap:wrap;">' +
+        '<span dir="rtl" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(arPreview) + (h.ar && h.ar.length > 80 ? '…' : '') + '</span>' +
+        '<span style="white-space:nowrap;">' + date + ' · ' + (h.outTok||'?') + 'tok</span>' +
+      '</div>' +
+      '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+        '<button class="btn btn-secondary" data-act="view"  data-i="'+idx+'" style="font-size:11px;padding:4px 8px;" title="عرض المحادثة كاملة">👁</button>' +
+        '<button class="btn btn-secondary" data-act="reuse" data-i="'+idx+'" style="font-size:11px;padding:4px 8px;">↻ Reuse</button>' +
+        '<button class="btn btn-secondary" data-act="copy"  data-i="'+idx+'" style="font-size:11px;padding:4px 8px;">📋 Copy</button>' +
+        '<button class="btn btn-secondary" data-act="del"   data-i="'+idx+'" style="font-size:11px;padding:4px 8px;">🗑</button>' +
+        '<span style="font-size:11px;color:var(--text-muted);flex:1;">' + escapeHtml(h.model||'') + '</span>' +
+        wsBadge +
+      '</div>';
+    return row;
+  }
   function renderHistory() {
-    const list = readHistory();
+    const all  = readHistory();
+    // Filter by selected VS Code window port if filter is active
+    const list = _historyFilterPort
+      ? all.filter(h => h.wsPort === _historyFilterPort)
+      : all;
+
+    // Update filter UI
+    const filterBadge      = $('historyFilterBadge');
+    const clearFilterBtn   = $('historyClearFilterBtn');
+    if (_historyFilterPort) {
+      const inst = discoveredInstances.find(i => i.port === _historyFilterPort);
+      const label = inst ? inst.workspace : ':' + _historyFilterPort;
+      filterBadge.textContent = '🖥 ' + label;
+      filterBadge.style.display = 'inline-block';
+      clearFilterBtn.style.display = 'inline-block';
+    } else {
+      filterBadge.style.display = 'none';
+      clearFilterBtn.style.display = 'none';
+    }
+
     historyList.innerHTML = '';
+    historyList.style.maxHeight = '280px';
     if (!list.length) {
-      historyList.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">(empty)</div>';
+      historyList.innerHTML = '<div style="font-size:12px;color:var(--text-muted);">' +
+        (_historyFilterPort ? 'لا توجد محادثات لهذه النافذة / No history for this window' : '(empty)') +
+        '</div>';
       return;
     }
-    list.forEach((h, idx) => {
-      const row = document.createElement('div');
-      row.style.cssText = 'border:1px solid var(--border);border-radius:8px;padding:8px;background:var(--surface-2);';
-      const date = new Date(h.t).toLocaleString();
-      const arPreview = (h.ar || '').slice(0, 80);
-      row.innerHTML =
-        '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--text-muted);">' +
-          '<span dir="rtl">' + escapeHtml(arPreview) + (h.ar.length > 80 ? '…' : '') + '</span>' +
-          '<span>' + date + ' · ' + (h.outTok||'?') + 'tok</span>' +
-        '</div>' +
-        '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">' +
-          '<button class="btn btn-secondary" data-act="reuse" data-i="'+idx+'" style="font-size:11px;padding:4px 8px;">↻ Reuse</button>' +
-          '<button class="btn btn-secondary" data-act="copy"  data-i="'+idx+'" style="font-size:11px;padding:4px 8px;">📋 Copy</button>' +
-          '<button class="btn btn-secondary" data-act="del"   data-i="'+idx+'" style="font-size:11px;padding:4px 8px;">🗑</button>' +
-          '<span style="font-size:11px;color:var(--text-muted);align-self:center;">' + (h.model||'') + '</span>' +
-        '</div>';
-      historyList.appendChild(row);
-    });
+    const visible = list.slice(0, HISTORY_PAGE);
+    const hidden  = list.slice(HISTORY_PAGE);
+    visible.forEach((h, idx) => historyList.appendChild(makeHistoryRow(h, idx)));
+    if (hidden.length) {
+      const extraWrap = document.createElement('div');
+      extraWrap.id = 'historyExtra';
+      extraWrap.style.cssText = 'display:none;flex-direction:column;gap:6px;margin-top:0;';
+      hidden.forEach((h, i) => extraWrap.appendChild(makeHistoryRow(h, HISTORY_PAGE + i)));
+      historyList.appendChild(extraWrap);
+      const moreBtn = document.createElement('button');
+      moreBtn.className = 'btn btn-secondary';
+      moreBtn.id = 'historyMoreBtn';
+      moreBtn.style.cssText = 'margin-top:6px;width:100%;font-size:12px;';
+      moreBtn.textContent = '▸ عرض الباقي (' + hidden.length + ') / Show more';
+      moreBtn.addEventListener('click', () => {
+        extraWrap.style.display = 'flex';
+        extraWrap.style.gap = '6px';
+        extraWrap.style.marginTop = '6px';
+        moreBtn.remove();
+        historyList.style.maxHeight = 'none';
+      });
+      historyList.appendChild(moreBtn);
+    }
   }
   function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({
       '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
     })[c]);
   }
+  // ---- History view modal ----
+  const hvOverlay = $('hvOverlay');
+  const hvAr      = $('hvAr');
+  const hvEn      = $('hvEn');
+  const hvMeta    = $('hvMeta');
+  let _hvEntry    = null;
+
+  function openHvModal(h) {
+    _hvEntry = h;
+    hvAr.textContent  = h.ar || '';
+    hvEn.textContent  = h.en || '';
+    const date = new Date(h.t).toLocaleString();
+    hvMeta.textContent = date + (h.model ? ' · ' + h.model : '') + (h.outTok ? ' · ' + h.outTok + ' tokens' : '');
+    hvOverlay.classList.remove('hidden');
+  }
+  function closeHvModal() { hvOverlay.classList.add('hidden'); }
+
+  $('hvClose').addEventListener('click', closeHvModal);
+  $('hvClose2').addEventListener('click', closeHvModal);
+  hvOverlay.addEventListener('click', e => { if (e.target === hvOverlay) closeHvModal(); });
+  $('hvCopy').addEventListener('click', async () => {
+    if (!_hvEntry) return;
+    try { await navigator.clipboard.writeText(_hvEntry.en); flashBtn($('hvCopy'), 'Copied ✓'); } catch {}
+  });
+  $('hvReuse').addEventListener('click', () => {
+    if (!_hvEntry) return;
+    arabicInput.value = _hvEntry.ar;
+    resultText.textContent = _hvEntry.en;
+    tokenBadge.textContent = '~' + (_hvEntry.outTok||0) + ' tokens (history)';
+    costBadge.style.display = 'inline-block';
+    costBadge.textContent = (_hvEntry.inTok||0) + ' in / ' + (_hvEntry.outTok||0) + ' out';
+    resultSection.style.display = 'block';
+    closeHvModal();
+    resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
   historyList.addEventListener('click', async (e) => {
     const btn = e.target.closest('button[data-act]');
     if (!btn) return;
     const i = parseInt(btn.dataset.i, 10);
     const list = readHistory();
     const h = list[i]; if (!h) return;
-    if (btn.dataset.act === 'reuse') {
+    if (btn.dataset.act === 'view') {
+      openHvModal(h);
+    } else if (btn.dataset.act === 'reuse') {
       arabicInput.value = h.ar;
       resultText.textContent = h.en;
       tokenBadge.textContent = '~' + (h.outTok||0) + ' tokens (history)';
@@ -2333,6 +2529,15 @@
   sendVscodeBtn.addEventListener('click', () => sendToTarget('chat', sendVscodeBtn));
   sendVscodeNewBtn.addEventListener('click', () => sendToTarget('new-chat', sendVscodeNewBtn));
   vscodeTarget.addEventListener('mousedown', () => { discoverInstances(); }, { once: false });
+  vscodeTarget.addEventListener('change', () => {
+    const port = parseInt(vscodeTarget.value, 10);
+    _historyFilterPort = port && !isNaN(port) ? port : null;
+    renderHistory();
+  });
+  $('historyClearFilterBtn').addEventListener('click', () => {
+    _historyFilterPort = null;
+    renderHistory();
+  });
   $('refreshInstancesBtn').addEventListener('click', () => discoverInstances());
 
   // Initial discovery + periodic refresh while page is visible

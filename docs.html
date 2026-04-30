@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>توثيق — محسّن البرومبت العربي</title>
+<style>
+  :root {
+    --bg: #fafafa; --surface: #fff; --surface-2: #f4f4f5;
+    --border: #e4e4e7; --text: #18181b; --text-muted: #71717a;
+    --primary: #6366f1; --primary-fg: #fff;
+    --success: #16a34a; --warn: #92400e; --warn-bg: #fffbeb; --warn-border: #fde68a;
+    --danger: #991b1b; --danger-bg: #fef2f2; --danger-border: #fecaca;
+    --code-bg: #0f172a; --code-fg: #e2e8f0;
+    --radius: 10px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #09090b; --surface: #18181b; --surface-2: #27272a;
+      --border: #27272a; --text: #fafafa; --text-muted: #a1a1aa;
+      --primary: #818cf8; --primary-fg: #1e1b4b;
+      --warn-bg: #1c1408; --warn-border: #78350f; --warn: #fcd34d;
+      --danger-bg: #450a0a; --danger-border: #7f1d1d; --danger: #fca5a5;
+      --code-bg: #020617; --code-fg: #e2e8f0;
+      --shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-sans); font-size: 15px; line-height: 1.7;
+  }
+
+  /* ── Layout ── */
+  .page { display: flex; min-height: 100vh; }
+  nav {
+    width: 260px; flex-shrink: 0;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    position: sticky; top: 0; height: 100vh;
+    overflow-y: auto;
+    padding: 24px 0 40px;
+  }
+  .nav-logo {
+    padding: 0 20px 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .nav-logo h1 { font-size: 16px; margin: 0 0 4px; }
+  .nav-logo span { font-size: 11px; color: var(--text-muted); }
+  .nav-section { padding: 12px 20px 4px; font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); }
+  nav a {
+    display: block; padding: 6px 20px;
+    font-size: 13px; color: var(--text-muted);
+    text-decoration: none;
+    border-right: 2px solid transparent;
+    transition: all .12s;
+  }
+  nav a:hover { color: var(--text); background: var(--surface-2); }
+  nav a.active { color: var(--primary); border-right-color: var(--primary); background: var(--surface-2); }
+
+  main { flex: 1; max-width: 820px; padding: 48px 48px 80px; }
+  @media (max-width: 860px) {
+    .page { flex-direction: column-reverse; }
+    nav { width: 100%; height: auto; position: static; border-left: none; border-top: 1px solid var(--border); }
+    main { padding: 28px 20px 60px; }
+  }
+
+  /* ── Typography ── */
+  h1 { font-size: 30px; font-weight: 800; margin: 0 0 8px; }
+  h2 { font-size: 22px; font-weight: 700; margin: 48px 0 16px;
+       padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 17px; font-weight: 600; margin: 28px 0 10px; }
+  h4 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+  p  { margin: 0 0 14px; }
+  a  { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  ul, ol { margin: 0 0 14px; padding-right: 22px; }
+  li { margin-bottom: 6px; }
+  strong { font-weight: 600; }
+
+  /* ── Components ── */
+  .lead { font-size: 17px; color: var(--text-muted); margin-bottom: 32px; line-height: 1.6; }
+
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-muted);
+  }
+  .badge.green { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .badge.blue  { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+  @media (prefers-color-scheme: dark) {
+    .badge.green { background: #052e16; border-color: #166534; color: #86efac; }
+    .badge.blue  { background: #0c1a3b; border-color: #1e3a8a; color: #93c5fd; }
+  }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 24px;
+    box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .card-title { font-size: 14px; font-weight: 700; margin: 0 0 10px; }
+
+  pre, code {
+    font-family: var(--font-mono);
+  }
+  code {
+    background: var(--surface-2); padding: 2px 6px; border-radius: 4px;
+    font-size: 13px; border: 1px solid var(--border);
+  }
+  pre {
+    background: var(--code-bg); color: var(--code-fg);
+    padding: 16px 18px; border-radius: 8px;
+    overflow-x: auto; font-size: 13px; line-height: 1.65;
+    margin: 0 0 16px; direction: ltr; text-align: left;
+    white-space: pre;
+  }
+  pre code { background: none; border: none; padding: 0; font-size: inherit; color: inherit; }
+
+  .callout {
+    padding: 14px 18px; border-radius: 8px;
+    margin-bottom: 16px; font-size: 13px; line-height: 1.6;
+  }
+  .callout.warn  { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn); }
+  .callout.info  { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+  .callout.tip   { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }
+  @media (prefers-color-scheme: dark) {
+    .callout.info { background: #0c1a3b; border-color: #1e3a8a; color: #93c5fd; }
+    .callout.tip  { background: #052e16; border-color: #166534; color: #86efac; }
+  }
+  .callout strong { display: block; margin-bottom: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+
+  .step-list { counter-reset: steps; list-style: none; padding: 0; margin: 0 0 20px; }
+  .step-list li {
+    counter-increment: steps;
+    display: flex; gap: 14px; align-items: flex-start;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .step-list li:last-child { border-bottom: none; }
+  .step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--primary); color: var(--primary-fg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-num::before { content: counter(steps); }
+
+  .feature-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px; margin-bottom: 20px;
+  }
+  .feature-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .feature-icon { font-size: 22px; margin-bottom: 6px; }
+  .feature-title { font-size: 13px; font-weight: 700; margin: 0 0 4px; }
+  .feature-desc  { font-size: 12px; color: var(--text-muted); margin: 0; line-height: 1.5; }
+
+  .arch-box {
+    background: var(--code-bg); color: var(--code-fg);
+    border-radius: 8px; padding: 20px 24px;
+    font-family: var(--font-mono); font-size: 12.5px; line-height: 1.8;
+    direction: ltr; text-align: left; margin-bottom: 20px;
+    overflow-x: auto;
+  }
+  .arch-box .dim { opacity: .5; }
+  .arch-box .hi  { color: #a5b4fc; }
+  .arch-box .gr  { color: #86efac; }
+  .arch-box .ye  { color: #fde68a; }
+
+  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
+  th { background: var(--surface-2); font-weight: 600; text-align: right; padding: 8px 12px;
+       border: 1px solid var(--border); font-size: 12px; }
+  td { padding: 8px 12px; border: 1px solid var(--border); vertical-align: top; }
+  tr:nth-child(even) td { background: var(--surface-2); }
+
+  .kbd {
+    display: inline-block; padding: 2px 7px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 4px; font-size: 11px; font-family: var(--font-mono);
+    box-shadow: 0 1px 0 var(--border);
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 40px 0; border: none; }
+  .version-tag {
+    display: inline-block; padding: 2px 8px;
+    background: var(--primary); color: var(--primary-fg);
+    border-radius: 4px; font-size: 11px; font-weight: 700;
+    vertical-align: middle; margin-right: 6px;
+  }
+  .en { direction: ltr; text-align: left; display: block; }
+
+  /* ── Accordion ── */
+  .acc-section {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+  .acc-toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; padding: 16px 20px;
+    background: none; border: none; cursor: pointer;
+    font-family: var(--font-sans); font-size: 18px; font-weight: 700;
+    color: var(--text); text-align: right;
+    gap: 12px;
+  }
+  .acc-toggle:hover { background: var(--surface-2); }
+  .acc-arrow {
+    width: 20px; height: 20px; flex-shrink: 0;
+    transition: transform .22s ease;
+    color: var(--text-muted);
+  }
+  .acc-section.open .acc-arrow { transform: rotate(90deg); }
+  .acc-body {
+    overflow: hidden;
+    transition: max-height .3s ease, opacity .25s ease;
+    max-height: 0; opacity: 0;
+    padding: 0 20px;
+  }
+  .acc-section.open .acc-body {
+    max-height: 9999px; opacity: 1;
+    padding: 0 20px 20px;
+  }
+  /* h2 inside accordion hidden (button replaces it) */
+  .acc-h2 { display: none; }
+  /* Fix h2 margin when inside accordion */
+  .acc-body h2 { margin-top: 0; border-bottom: none; font-size: 17px; }
+  /* top divider between sections when open */
+  .acc-section.open { border-color: var(--primary); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ═══════════ Sidebar Nav ═══════════ -->
+  <nav>
+    <div class="nav-logo">
+      <h1>📖 التوثيق</h1>
+      <span>Arabic Prompt Optimizer</span>
+    </div>
+
+    <div class="nav-section">البدء السريع</div>
+    <a href="#overview">نظرة عامة</a>
+    <a href="#requirements">المتطلبات</a>
+    <a href="#quickstart">الإعداد لأول مرة</a>
+    <a href="#first-use">الاستخدام الأول</a>
+
+    <div class="nav-section">المكونات</div>
+    <a href="#webapp">تطبيق الويب</a>
+    <a href="#extension">إضافة VS Code</a>
+    <a href="#encryption">التشفير والأمان</a>
+
+    <div class="nav-section">الميزات</div>
+    <a href="#features">كل الميزات</a>
+    <a href="#templates">القوالب</a>
+    <a href="#providers">مزودو الذكاء</a>
+    <a href="#bridge">جسر VS Code</a>
+    <a href="#history">السجل والتكلفة</a>
+
+    <div class="nav-section">مرجع</div>
+    <a href="#api-endpoints">نقاط API للجسر</a>
+    <a href="#storage">التخزين المحلي</a>
+    <a href="#troubleshooting">حل المشاكل</a>
+    <a href="#changelog">سجل التغييرات</a>
+
+    <div style="padding:20px;margin-top:16px;">
+      <a href="index.html" style="
+        display:block; text-align:center; padding:10px;
+        background:var(--primary); color:var(--primary-fg);
+        border-radius:8px; font-weight:700; font-size:13px;
+        text-decoration:none;">
+        ← فتح التطبيق
+      </a>
+    </div>
+  </nav>
+
+  <!-- ═══════════ Main Content ═══════════ -->
+  <main>
+
+    <!-- ─── Hero ─── -->
+    <div style="margin-bottom:12px;">
+      <span style="font-size:12px;color:var(--text-muted);">إصدار</span>
+      <span class="version-tag">v0.5.0</span>
+      <span style="font-size:12px;color:var(--text-muted);">· آخر تحديث: أبريل 2026</span>
+    </div>
+    <h1>محسّن البرومبت العربي</h1>
+    <p class="lead">
+      أداة ويب تحوّل طلباتك بالعربية إلى برومبتات إنجليزية احترافية لمساعدي الكود مثل GitHub Copilot,
+      Cursor, و Claude Code — مع تكامل مباشر مع VS Code عبر إضافة مدمجة.
+    </p>
+    <div class="badge-row">
+      <span class="badge">🌐 HTML · CSS · Vanilla JS</span>
+      <span class="badge">🔐 AES-GCM 256</span>
+      <span class="badge green">✓ بدون سيرفر</span>
+      <span class="badge blue">🔌 VS Code Extension v0.5.0</span>
+    </div>
+
+    <!-- ─── Overview ─── -->
+    <h2 id="overview">نظرة عامة على المشروع</h2>
+    <p>
+      المشروع مكوّن من جزأين مستقلين يعملان معاً:
+    </p>
+    <div class="arch-box">
+<span class="gr">┌─────────────────────────────────────────────┐</span>
+<span class="gr">│           index.html  (تطبيق الويب)         │</span>
+<span class="gr">│  ┌────────────┐  ┌───────────┐  ┌─────────┐ │</span>
+<span class="gr">│  │  Sidebar   │  │  Input /  │  │ History │ │</span>
+<span class="gr">│  │  Filters   │  │  Output   │  │  Panel  │ │</span>
+<span class="gr">│  └────────────┘  └───────────┘  └─────────┘ │</span>
+<span class="gr">└────────────────────┬────────────────────────┘</span>
+                     <span class="ye">│ HTTP (loopback 127.0.0.1)</span>
+<span class="hi">┌────────────────────▼────────────────────────┐</span>
+<span class="hi">│     arabic-prompt-bridge (VS Code Extension) │</span>
+<span class="hi">│  Port: 39871-39880  │  /health  /files        │</span>
+<span class="hi">│  /context  /file    │  /prompt  /instances    │</span>
+<span class="hi">└────────────────────┬────────────────────────┘</span>
+                     <span class="ye">│ VS Code API</span>
+<span class="dim">┌────────────────────▼────────────────────────┐</span>
+<span class="dim">│          GitHub Copilot Chat                 │</span>
+<span class="dim">└─────────────────────────────────────────────┘</span>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🔐</div>
+        <div class="feature-title">تشفير محلي</div>
+        <div class="feature-desc">مفاتيح API مشفرة بـ AES-GCM 256 + PBKDF2 لا تُرسل لأي خادم</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌐</div>
+        <div class="feature-title">3 مزودين</div>
+        <div class="feature-desc">Anthropic · OpenRouter · OpenAI — قابل للتبديل في أي وقت</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🖥️</div>
+        <div class="feature-title">Multi-instance VS Code</div>
+        <div class="feature-desc">يدعم حتى 10 نوافذ VS Code في وقت واحد على منافذ مختلفة</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📂</div>
+        <div class="feature-title">File Browser</div>
+        <div class="feature-desc">تصفح ملفات المشروع وأضفها كمراجع #hashtag في طلبك</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📜</div>
+        <div class="feature-title">سجل كامل</div>
+        <div class="feature-desc">آخر 50 محادثة مع عرض كامل وإمكانية إعادة الاستخدام</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💾</div>
+        <div class="feature-title">Cache ذكي</div>
+        <div class="feature-desc">آخر 20 نتيجة مُخزَّنة — نفس الطلب لا يُرسل مرتين</div>
+      </div>
+    </div>
+
+    <!-- ─── Requirements ─── -->
+    <h2 id="requirements">المتطلبات</h2>
+    <table>
+      <tr>
+        <th>المتطلب</th>
+        <th>الإصدار</th>
+        <th>الهدف</th>
+        <th>التحقق</th>
+      </tr>
+      <tr>
+        <td><strong>VS Code</strong></td>
+        <td>≥ 1.90</td>
+        <td>البيئة الأساسية + Copilot Chat</td>
+        <td><code class="en">code --version</code></td>
+      </tr>
+      <tr>
+        <td><strong>GitHub Copilot</strong></td>
+        <td>أي إصدار</td>
+        <td>إرسال البرومبت للمحادثة</td>
+        <td>Extensions panel</td>
+      </tr>
+      <tr>
+        <td><strong>Node.js</strong></td>
+        <td>≥ 18 LTS</td>
+        <td>لبناء الإضافة فقط</td>
+        <td><code class="en">node --version</code></td>
+      </tr>
+      <tr>
+        <td><strong>vsce</strong></td>
+        <td>أي إصدار</td>
+        <td>أداة تعبئة إضافات VS Code</td>
+        <td><code class="en">vsce --version</code></td>
+      </tr>
+      <tr>
+        <td><strong>متصفح حديث</strong></td>
+        <td>Chrome/Edge/Firefox</td>
+        <td>تشغيل index.html</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td><strong>مفتاح API</strong></td>
+        <td>—</td>
+        <td>Anthropic أو OpenRouter أو OpenAI</td>
+        <td>راجع قسم المزودين</td>
+      </tr>
+    </table>
+
+    <!-- ─── Quickstart ─── -->
+    <h2 id="quickstart">الإعداد لأول مرة (خطوة بخطوة)</h2>
+
+    <h3>الخطوة 1 — تثبيت Node.js</h3>
+    <p>مطلوب مرة واحدة فقط لبناء الإضافة. بعد التثبيت لن تحتاجه مجدداً للاستخدام اليومي.</p>
+    <ol class="step-list">
+      <li>
+        <span class="step-num"></span>
+        <div>
+          اذهب إلى <a href="https://nodejs.org" target="_blank">nodejs.org</a> وحمّل الإصدار <strong>LTS</strong>
+          (الأحدث المستقر). اختر Windows Installer (.msi).
+        </div>
+      </li>
+      <li>
+        <span class="step-num"></span>
+        <div>
+          شغّل المثبّت — الخيارات الافتراضية كافية. لا تغير شيئاً.
+        </div>
+      </li>
+      <li>
+        <span class="step-num"></span>
+        <div>
+          افتح PowerShell وتحقق:
+          <pre><code>node --version   # يجب أن يظهر v18.x.x أو أحدث
+npm --version    # يجب أن يظهر 9.x.x أو أحدث</code></pre>
+        </div>
+      </li>
+    </ol>
+
+    <h3>الخطوة 2 — تثبيت أداة vsce</h3>
+    <p>أداة رسمية من Microsoft لتعبئة إضافات VS Code.</p>
+    <pre><code>npm install -g @vscode/vsce</code></pre>
+    <p>تحقق من التثبيت:</p>
+    <pre><code>vsce --version</code></pre>
+
+    <h3>الخطوة 3 — بناء وتثبيت الإضافة</h3>
+    <div class="callout warn">
+      <strong>⚠ مهم</strong>
+      هذه الخطوة مطلوبة في أول مرة وعند كل تحديث للإضافة. بعدها الأداة تعمل بشكل تلقائي.
+    </div>
+    <ol class="step-list">
+      <li>
+        <span class="step-num"></span>
+        <div>
+          افتح PowerShell وانتقل لمجلد الإضافة:
+          <pre><code>cd "c:\Users\HP\source\repos\tools\vscode-extension"</code></pre>
+        </div>
+      </li>
+      <li>
+        <span class="step-num"></span>
+        <div>
+          عبّئ الإضافة (اضغط <kbd class="kbd">y</kbd> ثم <kbd class="kbd">Enter</kbd> على كل تحذير):
+          <pre><code>vsce package --allow-missing-repository</code></pre>
+          سيُنشئ ملف: <code>arabic-prompt-bridge-0.5.0.vsix</code>
+        </div>
+      </li>
+      <li>
+        <span class="step-num"></span>
+        <div>
+          ثبّت الإضافة في VS Code:
+          <pre><code>& "code.cmd" --install-extension "$PWD\arabic-prompt-bridge-0.5.0.vsix" --force | Out-String</code></pre>
+          يجب أن ترى: <code>Extension 'arabic-prompt-bridge-0.5.0.vsix' was successfully installed.</code>
+        </div>
+      </li>
+      <li>
+        <span class="step-num"></span>
+        <div>
+          أعد تشغيل VS Code أو افتح Command Palette
+          (<span class="kbd">Ctrl+Shift+P</span>) وشغّل:
+          <pre><code>Developer: Reload Window</code></pre>
+        </div>
+      </li>
+    </ol>
+    <div class="callout tip">
+      <strong>✓ تحقق من نجاح التثبيت</strong>
+      في شريط الحالة السفلي يجب أن يظهر نص <strong>$(globe) Arabic Bridge :39871</strong>
+      — هذا يعني الإضافة تعمل وتستمع على المنفذ 39871.
+    </div>
+
+    <h3>الخطوة 4 — فتح تطبيق الويب</h3>
+    <p>
+      ببساطة افتح <code>index.html</code> في متصفحك. لا يحتاج سيرفر ولا إنترنت للعمل
+      (الإنترنت فقط لاستدعاء API الذكاء الاصطناعي).
+    </p>
+    <div class="callout info">
+      <strong>💡 نصيحة</strong>
+      ثبّت الملف في شريط المفضلة (Bookmarks) لفتحه بسرعة في أي وقت.
+      يمكنك أيضاً وضع اختصار له على سطح المكتب.
+    </div>
+
+    <!-- ─── First Use ─── -->
+    <h2 id="first-use">الاستخدام الأول</h2>
+    <ol class="step-list">
+      <li>
+        <span class="step-num"></span>
+        <div>
+          <strong>إعداد المفتاح</strong> — في أول فتح ستظهر صفحة الإعدادات.
+          اختر المزود (Anthropic موصى به)، أدخل مفتاح API، اختر عبارة سرية قوية، ثم اضغط
+          <em>Save & Continue</em>.
+        </div>
+      </li>
+      <li>
+        <span class="step-num"></span>
+        <div>
+          <strong>في المستقبل</strong> — عند كل فتح يطلب عبارة السر فقط (المفتاح مشفر ومحفوظ محلياً).
+        </div>
+      </li>
+      <li>
+        <span class="step-num"></span>
+        <div>
+          <strong>اكتب طلبك</strong> بالعربية في الخانة الوسطى واضغط
+          <em>✨ تحسين وترجمة</em>.
+        </div>
+      </li>
+      <li>
+        <span class="step-num"></span>
+        <div>
+          <strong>أرسل لـ VS Code</strong> — اختر النافذة من قسم VS Code في الشريط الجانبي
+          ثم اضغط <em>↗ Send</em> أو <em>+ New Chat</em>.
+        </div>
+      </li>
+    </ol>
+
+    <hr class="divider" />
+
+    <!-- ─── Web App ─── -->
+    <h2 id="webapp">تطبيق الويب — index.html</h2>
+    <p>ملف واحد يحتوي HTML + CSS + JavaScript بالكامل. لا يحتاج بناءً ولا تثبيتاً.</p>
+
+    <h3>هيكل الواجهة</h3>
+    <table>
+      <tr><th>المنطقة</th><th>الوظيفة</th></tr>
+      <tr><td>🔒 شاشة القفل</td><td>إدخال عبارة السر لفك تشفير الإعدادات</td></tr>
+      <tr><td>⚙️ شاشة الإعدادات</td><td>اختيار المزود + مفتاح API + عبارة التشفير</td></tr>
+      <tr><td>📌 الشريط الجانبي</td><td>كل الخيارات: نوع المشروع، نوع المهمة، القالب، السياق، الإخراج، VS Code</td></tr>
+      <tr><td>✏️ المنطقة الوسطى</td><td>إدخال الطلب العربي + زر التحسين + عرض النتيجة</td></tr>
+      <tr><td>📜 لوح السجل</td><td>آخر 50 محادثة مع عرض كامل، نسخ، إعادة استخدام</td></tr>
+    </table>
+
+    <!-- ─── Extension ─── -->
+    <h2 id="extension">إضافة VS Code — arabic-prompt-bridge</h2>
+
+    <h3>ما تفعله</h3>
+    <p>
+      تُشغّل خادم HTTP خفياً على <code>127.0.0.1</code> (loopback فقط — لا يمكن الوصول إليه من الإنترنت)
+      يستقبل طلبات من تطبيق الويب ويُحوّلها إلى أوامر VS Code.
+    </p>
+
+    <h3>الأوامر المتاحة</h3>
+    <table>
+      <tr><th>الأمر</th><th>الوظيفة</th></tr>
+      <tr><td><code class="en">Arabic Prompt Bridge: Start local server</code></td><td>تشغيل الخادم يدوياً</td></tr>
+      <tr><td><code class="en">Arabic Prompt Bridge: Stop local server</code></td><td>إيقاف الخادم</td></tr>
+      <tr><td><code class="en">Arabic Prompt Bridge: Open new Copilot Chat</code></td><td>فتح محادثة جديدة</td></tr>
+      <tr><td><code class="en">Arabic Prompt Bridge: Send clipboard to Copilot Chat</code></td><td>إرسال الحافظة للمحادثة</td></tr>
+    </table>
+
+    <h3>الإعدادات</h3>
+    <table>
+      <tr><th>الإعداد</th><th>الافتراضي</th><th>الوصف</th></tr>
+      <tr><td><code class="en">arabicPromptBridge.port</code></td><td>39871</td><td>المنفذ المفضّل (يتجاوز إلى 39880 تلقائياً)</td></tr>
+      <tr><td><code class="en">arabicPromptBridge.autoStart</code></td><td>true</td><td>تشغيل تلقائي عند فتح VS Code</td></tr>
+      <tr><td><code class="en">arabicPromptBridge.allowedOrigins</code></td><td>["*"]</td><td>Origins مسموح لها بالوصول</td></tr>
+    </table>
+
+    <!-- ─── Encryption ─── -->
+    <h2 id="encryption">التشفير والأمان</h2>
+    <div class="card">
+      <div class="card-title">🔐 خوارزمية التشفير</div>
+      <table style="margin:0;">
+        <tr><td><strong>الخوارزمية</strong></td><td>AES-GCM 256-bit</td></tr>
+        <tr><td><strong>اشتقاق المفتاح</strong></td><td>PBKDF2-SHA256 (200,000 iteration)</td></tr>
+        <tr><td><strong>مكان التخزين</strong></td><td>localStorage في متصفحك فقط</td></tr>
+        <tr><td><strong>مفتاح التخزين</strong></td><td><code>apo_vault_v1</code></td></tr>
+        <tr><td><strong>عبارة السر</strong></td><td>لا تُحفظ أبداً — تُستخدم لاشتقاق المفتاح في الذاكرة</td></tr>
+      </table>
+    </div>
+    <div class="callout tip">
+      <strong>✓ النسخ الاحتياطي</strong>
+      استخدم زر <strong>Export .enc</strong> لتصدير الإعدادات المشفرة. احفظ الملف في مكان آمن.
+      عند الاستيراد ستحتاج نفس عبارة السر لفك التشفير.
+    </div>
+
+    <!-- ─── Features ─── -->
+    <h2 id="features">دليل الميزات الكامل</h2>
+
+    <h3 id="templates">القوالب — Templates</h3>
+    <p>
+      تُحدد القالبُ <strong>هيكلَ البرومبت المُنتَج</strong> — ليس نوع المهمة.
+      عند اختياره تُضاف تعليمات تنسيق في الـ system prompt.
+    </p>
+    <table>
+      <tr><th>القالب</th><th>ما يضيفه للبرومبت</th></tr>
+      <tr><td>🐛 إصلاح بق</td><td>يطلب: root cause + minimal fix + regression test</td></tr>
+      <tr><td>✨ إضافة ميزة</td><td>يطلب: acceptance criteria + new files + edge cases</td></tr>
+      <tr><td>🔌 API CRUD</td><td>يطلب: route + HTTP verbs + DTOs + status codes</td></tr>
+      <tr><td>🧩 مكوّن UI</td><td>يطلب: props + state + events + styling + a11y</td></tr>
+      <tr><td>♻️ ريفاكتور</td><td>يطلب: preserved behavior + before/after structure</td></tr>
+      <tr><td>🧪 اختبارات</td><td>يطلب: scenarios + framework + coverage threshold</td></tr>
+      <tr><td>🗄️ DB Migration</td><td>يطلب: schema changes + up/down script + rollback</td></tr>
+      <tr><td>👀 مراجعة كود</td><td>يطلب: security + perf + readability grouped by severity</td></tr>
+    </table>
+
+    <h3 id="providers">مزودو الذكاء الاصطناعي</h3>
+    <table>
+      <tr><th>المزود</th><th>الموديلات</th><th>الحصول على مفتاح</th></tr>
+      <tr>
+        <td><strong>Anthropic</strong></td>
+        <td>Claude Sonnet 4, Haiku 4.5</td>
+        <td><a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a></td>
+      </tr>
+      <tr>
+        <td><strong>OpenRouter</strong></td>
+        <td>Claude, GPT-4o, Gemini, Llama, DeepSeek, Qwen</td>
+        <td><a href="https://openrouter.ai/keys" target="_blank">openrouter.ai</a></td>
+      </tr>
+      <tr>
+        <td><strong>OpenAI</strong></td>
+        <td>GPT-4o, GPT-4.1, o4-mini</td>
+        <td><a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a></td>
+      </tr>
+    </table>
+    <div class="callout info">
+      <strong>💡 نصيحة الاختيار</strong>
+      OpenRouter موصى به إذا أردت تجربة موديلات متعددة بمفتاح واحد.
+      Anthropic الأفضل جودة للبرومبتات العربية.
+    </div>
+
+    <h3 id="bridge">جسر VS Code — كيف يعمل</h3>
+    <p>
+      عند تثبيت الإضافة، تُشغّل كل نافذة VS Code خادماً على منفذ مختلف (39871 → 39880).
+      تطبيق الويب يكشف النوافذ تلقائياً ويعرضها في قائمة الاختيار.
+    </p>
+    <div class="card">
+      <div class="card-title">تدفق إرسال البرومبت</div>
+      <ol style="margin:0;padding-right:18px;">
+        <li>تضغط ↗ Send في تطبيق الويب</li>
+        <li>يُرسل POST إلى <code class="en">http://127.0.0.1:PORT/prompt</code></li>
+        <li>الإضافة تستقبل الطلب وتستدعي <code class="en">workbench.action.chat.open</code></li>
+        <li>Copilot Chat يفتح مع البرومبت جاهزاً</li>
+      </ol>
+    </div>
+
+    <h3>تصفح الملفات — File Browser</h3>
+    <ol>
+      <li>اختر نافذة VS Code من الـ dropdown في قسم VS Code بالسايدبار</li>
+      <li>اضغط <strong>📂 أضف ملفات</strong> — يفتح نافذة بكل ملفات المشروع</li>
+      <li>ابحث باسم الملف أو المجلد (فلتر فوري)</li>
+      <li>حدد الملفات المطلوبة (Multi-select)</li>
+      <li>اضغط <strong># أضف مراجع</strong> — يُضاف <code>#filename.cs #service.ts</code> في خانة الطلب</li>
+    </ol>
+
+    <h3 id="history">السجل والتكلفة</h3>
+    <table>
+      <tr><th>الميزة</th><th>التفاصيل</th></tr>
+      <tr><td>📜 سجل المحادثات</td><td>آخر 50 محادثة، محفوظة في <code>apo_history_v1</code></td></tr>
+      <tr><td>👁 عرض كامل</td><td>اضغط زر العين لعرض الطلب العربي والبرومبت كاملاً في modal</td></tr>
+      <tr><td>↻ إعادة استخدام</td><td>يُعبّئ الطلب والنتيجة مجدداً في الواجهة</td></tr>
+      <tr><td>⬇ تصدير</td><td>JSON يحتوي كل المحادثات</td></tr>
+      <tr><td>📦 Preset</td><td>تصدير/استيراد الإعدادات والفلاتر (نوع المشروع، المهمة، الـ stack)</td></tr>
+      <tr><td>💰 تتبع التكلفة</td><td>عدد الـ calls والتوكنز اليومية (input + output)</td></tr>
+      <tr><td>⚡ Cache</td><td>آخر 20 نتيجة — نفس الطلب لا يُرسل مرتين للـ API</td></tr>
+    </table>
+
+    <!-- ─── API Reference ─── -->
+    <h2 id="api-endpoints">نقاط API للجسر (للمطورين)</h2>
+    <p>كل النقاط تعمل على <code class="en">http://127.0.0.1:PORT</code> (loopback فقط).</p>
+
+    <h4>GET /health</h4>
+    <pre><code>{
+  "ok": true,
+  "name": "arabic-prompt-bridge",
+  "instanceId": "abc123",
+  "port": 39871,
+  "workspace": "MyProject",
+  "workspacePath": "C:\\Users\\..."
+}</code></pre>
+
+    <h4>GET /instances</h4>
+    <p>يعيد قائمة كل نوافذ VS Code المفتوحة التي تشغّل الإضافة.</p>
+
+    <h4>GET /context</h4>
+    <pre><code>{
+  "workspace": "MyProject",
+  "file": "src/components/Home.tsx",
+  "language": "typescriptreact",
+  "selection": "... النص المحدد ...",
+  "selectionLines": "12-30",
+  "cursorLine": 25
+}</code></pre>
+
+    <h4>GET /files</h4>
+    <pre><code>{
+  "workspace": "MyProject",
+  "files": [
+    { "path": "src/App.tsx", "lang": "typescript" },
+    { "path": "src/services/api.ts", "lang": "typescript" }
+  ]
+}</code></pre>
+
+    <h4>GET /file?p=relative/path</h4>
+    <pre><code>{
+  "path": "src/App.tsx",
+  "content": "import React from 'react';\n..."
+}</code></pre>
+    <p>محدود بـ <strong>32 KB</strong> لكل ملف.</p>
+
+    <h4>POST /prompt</h4>
+    <pre><code>// Request
+{
+  "prompt": "...",
+  "mode": "chat"  // chat | new-chat | edits
+}
+
+// Response
+{
+  "ok": true,
+  "sentChars": 450,
+  "mode": "chat",
+  "workspace": "MyProject",
+  "instanceId": "abc123"
+}</code></pre>
+
+    <!-- ─── Storage ─── -->
+    <h2 id="storage">مفاتيح التخزين المحلي</h2>
+    <table>
+      <tr><th>المفتاح</th><th>المحتوى</th></tr>
+      <tr><td><code>apo_vault_v1</code></td><td>إعدادات API مشفرة</td></tr>
+      <tr><td><code>apo_projects_selected</code></td><td>أنواع المشاريع المحددة</td></tr>
+      <tr><td><code>apo_projects_custom</code></td><td>أنواع المشاريع المخصصة</td></tr>
+      <tr><td><code>apo_tasks_selected</code></td><td>أنواع المهام المحددة</td></tr>
+      <tr><td><code>apo_tasks_custom</code></td><td>أنواع المهام المخصصة</td></tr>
+      <tr><td><code>apo_history_v1</code></td><td>آخر 50 محادثة</td></tr>
+      <tr><td><code>apo_cache_v1</code></td><td>آخر 20 نتيجة مُخزَّنة</td></tr>
+      <tr><td><code>apo_cost_v1</code></td><td>إحصائيات التوكنز اليومية</td></tr>
+    </table>
+
+    <!-- ─── Troubleshooting ─── -->
+    <h2 id="troubleshooting">حل المشاكل الشائعة</h2>
+
+    <h3>⚠ الإضافة لا تظهر في شريط الحالة</h3>
+    <ol>
+      <li>تحقق من تثبيتها: <span class="kbd">Ctrl+Shift+X</span> → ابحث عن <em>Arabic Prompt Bridge</em></li>
+      <li>شغّل من Command Palette: <code>Arabic Prompt Bridge: Start local server</code></li>
+      <li>إذا لم تظهر أعد تشغيل VS Code كاملاً</li>
+    </ol>
+
+    <h3>⚠ تطبيق الويب لا يرى VS Code</h3>
+    <ol>
+      <li>تأكد أن شريط الحالة يعرض <em>$(globe) Arabic Bridge :PORT</em></li>
+      <li>اضغط زر ⟳ لتحديث قائمة النوافذ في التطبيق</li>
+      <li>إذا فتحت VS Code بعد تطبيق الويب: التطبيق يُحدِّث تلقائياً كل 15 ثانية</li>
+    </ol>
+
+    <h3>⚠ خطأ "Wrong passphrase"</h3>
+    <p>
+      عبارة السر حساسة لحالة الأحرف. إذا نسيتها اضغط
+      <strong>Reset vault</strong> في شاشة القفل — سيُحذف الـ vault وتُعيد الإعداد.
+    </p>
+    <div class="callout warn">
+      <strong>⚠ تحذير</strong>
+      Reset vault يحذف مفتاح API المحفوظ. تأكد من وجود نسخة احتياطية (.enc) قبل ذلك.
+    </div>
+
+    <h3>⚠ فشل جلب ملفات المشروع</h3>
+    <ol>
+      <li>تأكد أن الإضافة v0.5.0 مثبتة (v0.4.0 لا تدعم /files)</li>
+      <li>افتح Command Palette وشغّل: <code>Developer: Reload Window</code></li>
+      <li>تحقق من وجود workspace مفتوح في VS Code (ليس مجرد ملف)</li>
+    </ol>
+
+    <h3>⚠ خطأ 429 — Rate Limited</h3>
+    <p>
+      التطبيق يُطبّق cooldown تلقائي 30 ثانية بعد تلقي خطأين متتاليين. انتظر انتهاء العدّ التنازلي.
+      للتقليل من احتمالية الحدوث: استخدم وضع <em>Concise</em> بدلاً من <em>Detailed</em>.
+    </p>
+
+    <!-- ─── Changelog ─── -->
+    <h2 id="changelog">سجل التغييرات</h2>
+
+    <div class="card">
+      <div class="card-title">v0.5.0 — أبريل 2026 (الحالي)</div>
+      <ul style="margin:0;">
+        <li>📂 File Browser — تصفح ملفات المشروع + multi-select + إضافة مراجع</li>
+        <li>👁 عرض كامل للمحادثات من السجل في modal</li>
+        <li>🔌 Endpoint جديد <code>/files</code> و <code>/file</code> في الإضافة</li>
+        <li>📐 القالب: استبدال البادئة عند التغيير بدلاً من التجاهل</li>
+        <li>🖥️ نافذة VS Code دائماً ظاهرة في السايدبار</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">v0.4.0</div>
+      <ul style="margin:0;">
+        <li>Multi-instance VS Code (منافذ 39871-39880)</li>
+        <li>Auto-context من الملف النشط والـ selection</li>
+        <li>إعادة اكتشاف النوافذ تلقائياً كل 15 ثانية</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">v0.3.0</div>
+      <ul style="margin:0;">
+        <li>القوالب (8 قوالب)</li>
+        <li>Diff mode</li>
+        <li>زر Re-optimize</li>
+        <li>سجل المحادثات (50 إدخال)</li>
+        <li>تتبع التكلفة اليومية</li>
+        <li>Cache للنتائج (20 إدخال)</li>
+        <li>Rate-limit guard</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">v0.2.0</div>
+      <ul style="margin:0;">
+        <li>Sidebar متعدد الاختيار (نوع المشروع + نوع المهمة)</li>
+        <li>إضافات مخصصة للفلاتر</li>
+        <li>5 ملفات تعريف للمشاريع (Razor, ASP.NET API, Angular, Flutter, Generic)</li>
+        <li>Few-shot examples في الوضع المفصّل</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">v0.1.0</div>
+      <ul style="margin:0;">
+        <li>تشفير AES-GCM 256 + PBKDF2</li>
+        <li>3 مزودين: Anthropic, OpenRouter, OpenAI</li>
+        <li>تصدير/استيراد .enc</li>
+        <li>جسر VS Code الأساسي</li>
+      </ul>
+    </div>
+
+    <hr class="divider" />
+    <p style="text-align:center;color:var(--text-muted);font-size:12px;">
+      Arabic Prompt Optimizer · v0.5.0 · أبريل 2026
+    </p>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  // ── Build accordion from every h2 in main ──
+  const mainEl = document.querySelector('main');
+  const h2s = Array.from(mainEl.querySelectorAll('h2'));
+
+  h2s.forEach(h2 => {
+    // Collect all siblings until next h2, hr.divider, or end
+    const nodes = [];
+    let sib = h2.nextSibling;
+    while (sib) {
+      const next = sib.nextSibling;
+      if (sib.nodeName === 'H2' || (sib.nodeName === 'HR' && sib.classList.contains('divider'))) break;
+      nodes.push(sib);
+      sib = next;
+    }
+
+    // Wrap in accordion
+    const section = document.createElement('div');
+    section.className = 'acc-section';
+    // First 2 sections open by default (overview + requirements)
+    if (h2s.indexOf(h2) < 2) section.classList.add('open');
+
+    const btn = document.createElement('button');
+    btn.className = 'acc-toggle';
+    btn.setAttribute('aria-expanded', section.classList.contains('open') ? 'true' : 'false');
+    btn.innerHTML =
+      '<span>' + h2.innerHTML + '</span>' +
+      '<svg class="acc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+
+    const body = document.createElement('div');
+    body.className = 'acc-body';
+    nodes.forEach(n => body.appendChild(n));
+
+    section.appendChild(btn);
+    section.appendChild(body);
+
+    // Insert section where h2 was
+    h2.parentNode.insertBefore(section, h2);
+    h2.classList.add('acc-h2'); // hide original h2 (keeps id for anchors)
+    section.id = h2.id + '-acc';
+
+    btn.addEventListener('click', () => {
+      const isOpen = section.classList.toggle('open');
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      // Smooth scroll to keep section in view if it was just opened
+      if (isOpen) {
+        setTimeout(() => section.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 30);
+      }
+    });
+  });
+
+  // ── Nav link click: open target accordion ──
+  document.querySelectorAll('nav a').forEach(a => {
+    a.addEventListener('click', e => {
+      const href = a.getAttribute('href');
+      if (!href || !href.startsWith('#')) return;
+      const targetId = href.slice(1);
+      // Find h2 with this id
+      const h2 = document.getElementById(targetId);
+      if (h2) {
+        // Find the parent accordion section
+        let sec = h2.nextElementSibling;
+        // The acc-section is inserted before h2, look backwards via previousElementSibling
+        sec = h2.previousElementSibling;
+        if (sec && sec.classList.contains('acc-section')) {
+          sec.classList.add('open');
+          sec.querySelector('.acc-toggle').setAttribute('aria-expanded', 'true');
+        } else {
+          // Maybe it's inside a body — find ancestor acc-section
+          const ancestor = h2.closest('.acc-body');
+          if (ancestor) {
+            ancestor.parentElement.classList.add('open');
+            ancestor.parentElement.querySelector('.acc-toggle').setAttribute('aria-expanded', 'true');
+          }
+        }
+        setTimeout(() => h2.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      }
+    });
+  });
+
+  // ── Scroll spy for nav ──
+  const navLinks = document.querySelectorAll('nav a');
+  const allH = document.querySelectorAll('h2[id], h3[id]');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+      }
+    });
+  }, { rootMargin: '-10% 0px -75% 0px' });
+  allH.forEach(el => observer.observe(el));
+
+  // ── Expand-all / Collapse-all buttons ──
+  const ctrlBar = document.createElement('div');
+  ctrlBar.style.cssText = 'display:flex;gap:8px;margin-bottom:20px;';
+  ctrlBar.innerHTML =
+    '<button id="expandAll" style="font-size:12px;padding:5px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text);cursor:pointer;">▶ فتح الكل</button>' +
+    '<button id="collapseAll" style="font-size:12px;padding:5px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);color:var(--text);cursor:pointer;">▼ طي الكل</button>';
+  const firstAcc = document.querySelector('.acc-section');
+  if (firstAcc) firstAcc.parentNode.insertBefore(ctrlBar, firstAcc);
+
+  document.getElementById('expandAll').addEventListener('click', () => {
+    document.querySelectorAll('.acc-section').forEach(s => {
+      s.classList.add('open');
+      s.querySelector('.acc-toggle').setAttribute('aria-expanded', 'true');
+    });
+  });
+  document.getElementById('collapseAll').addEventListener('click', () => {
+    document.querySelectorAll('.acc-section').forEach(s => {
+      s.classList.remove('open');
+      s.querySelector('.acc-toggle').setAttribute('aria-expanded', 'false');
+    });
+  });
+})();
+</script>
+</body>
+</html>
